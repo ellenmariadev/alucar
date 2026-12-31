@@ -9,6 +9,7 @@
   --font-weight-medium: 500;
   --font-weight-bold: 700;
 
+  --text-title: 4rem;
   --text-h1: 3rem;
   --text-h1--line-height: 1.1;
   --text-h1--font-weight: 400;
@@ -79,6 +80,18 @@
   --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.5);
   --shadow-focus: 0 0 0 3px rgb(0 184 107 / 0.35);
   --shadow-focus-error: 0 0 0 3px rgb(248 113 113 / 0.35);
+
+  --animate-brand-scroll: brand-scroll 38s linear infinite;
+
+  @keyframes brand-scroll {
+    from {
+      transform: translateX(0);
+    }
+
+    to {
+      transform: translateX(-50%);
+    }
+  }
 }
 
 @theme inline {
@@ -141,7 +154,7 @@
 .dark {
   color-scheme: dark;
 
-  --background: #111111;
+  --background: #0f0e0e;
   --foreground: #ffffff;
   --surface: #1f1f1f;
   --primary: #00b86b;

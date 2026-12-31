@@ -27,7 +27,7 @@ export function UserMenu() {
 
   return (
     <details className="relative">
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-white-20 bg-surface px-2 py-1 text-small font-medium transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full bg-black/20 px-2 py-1 text-small font-medium backdrop-blur-sm transition-colors hover:bg-black/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <span
           className="flex size-8 items-center justify-center rounded-full bg-primary text-caption font-bold text-primary-foreground"
           aria-hidden="true"
@@ -39,7 +39,7 @@ export function UserMenu() {
       </summary>
       <div
         role="menu"
-        className="absolute right-0 top-full z-20 mt-2 w-56 rounded-lg border border-white-20 bg-surface p-2 shadow-lg"
+        className="absolute right-0 top-full z-20 mt-2 w-56 rounded-lg bg-surface/80 p-2 shadow-lg backdrop-blur-md"
       >
         <div className="min-w-0 px-2 py-2">
           <p className="truncate text-small font-medium text-foreground">{user.name}</p>
