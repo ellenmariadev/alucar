@@ -1,3 +1,5 @@
+import type { AuthenticatedUser } from "./auth.js";
+
 export {};
 
 declare global {
@@ -8,6 +10,7 @@ declare global {
         params?: unknown;
         query?: unknown;
       };
+      user?: AuthenticatedUser;
     }
   }
 }

@@ -26,6 +26,28 @@ function parsePositiveInt(name: string, value: string | undefined, fallback: num
   return parsed;
 }
 
+function parseDurationSeconds(name: string, value: string): number {
+  if (/^\d+$/.test(value)) {
+    const seconds = Number(value);
+    if (seconds > 0) {
+      return seconds;
+    }
+  }
+
+  const match = /^(\d+)([smhd])$/.exec(value);
+  if (match) {
+    const amount = Number(match[1]);
+    const unit = match[2];
+    const multiplier = unit === "s" ? 1 : unit === "m" ? 60 : unit === "h" ? 3600 : 86400;
+
+    if (amount > 0) {
+      return amount * multiplier;
+    }
+  }
+
+  throw new Error(`Invalid ${name} value: ${value}`);
+}
+
 function parseNodeEnv(value: string | undefined): NodeEnv {
   if (value === "production" || value === "test" || value === "development") {
     return value;
@@ -45,6 +67,13 @@ const corsOrigins = (corsOriginValue ?? "http://localhost:3000")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+const jwtSecret = required("JWT_SECRET");
+if (jwtSecret.length < 32) {
+  throw new Error("JWT_SECRET must be at least 32 characters long");
+}
+
+const jwtExpiresIn = process.env.JWT_EXPIRES_IN?.trim() || "1h";
+
 export const env = Object.freeze({
   NODE_ENV: nodeEnv,
   PORT: parsePort(process.env.PORT),
@@ -61,8 +90,9 @@ export const env = Object.freeze({
     nodeEnv === "production" ? 100 : 1000,
   ),
   DATABASE_URL: required("DATABASE_URL"),
-  JWT_SECRET: required("JWT_SECRET"),
-  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN?.trim() || "1d",
+  JWT_SECRET: jwtSecret,
+  JWT_EXPIRES_IN: jwtExpiresIn,
+  JWT_EXPIRES_IN_SECONDS: parseDurationSeconds("JWT_EXPIRES_IN", jwtExpiresIn),
   PAYMENT_GATEWAY_URL: process.env.PAYMENT_GATEWAY_URL?.trim() || undefined,
   PAYMENT_GATEWAY_API_KEY: process.env.PAYMENT_GATEWAY_API_KEY?.trim() || undefined,
   PAYMENT_GATEWAY_WEBHOOK_SECRET: process.env.PAYMENT_GATEWAY_WEBHOOK_SECRET?.trim() || undefined,
