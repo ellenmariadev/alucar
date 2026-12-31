@@ -1,0 +1,6 @@
+if [ -d backend/node_modules ]; then
+  (cd backend && npx --no-install lint-staged)
+fi
+if [ -d frontend/node_modules ]; then
+  (cd frontend && npx --no-install lint-staged)
+fi
