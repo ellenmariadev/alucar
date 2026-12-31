@@ -16,6 +16,7 @@ import { calculateRentalDays, parseDateOnlyToUtc } from "../utils/dates.js";
 import { appendGatewayHistory } from "../utils/gateway-response.js";
 import { buildPaginationMeta } from "../utils/pagination.js";
 import type { BookingFiltersQuery, CreateBookingInput } from "../validators/booking.validator.js";
+import { expireBookingAndPendingPayments } from "./booking-expiration.service.js";
 import { scheduleBookingProcessing } from "./booking-processing.service.js";
 import {
   assertBookingStatusTransition,
@@ -39,22 +40,29 @@ export async function createBooking(
 
       const vehicle = await tx.vehicle.findUnique({
         where: { id: input.vehicleId },
-        select: { id: true, dailyRate: true },
+        select: { id: true, dailyRate: true, location: true },
       });
 
       if (!vehicle) {
         throw notFound("Vehicle not found");
       }
 
+      if (vehicle.location.trim().toLowerCase() !== input.pickupLocation.trim().toLowerCase()) {
+        throw badRequest("Pickup location must match the selected vehicle location");
+      }
+
       const now = new Date();
-      await tx.booking.updateMany({
+      const overdueBookings = await tx.booking.findMany({
         where: {
           vehicleId: input.vehicleId,
           status: BookingStatus.AWAITING_PAYMENT,
           expiresAt: { not: null, lte: now },
         },
-        data: { status: BookingStatus.EXPIRED },
+        select: { id: true },
       });
+      for (const overdueBooking of overdueBookings) {
+        await expireBookingAndPendingPayments(tx, overdueBooking.id);
+      }
 
       const hasConflict = await hasConflictingBooking(input.vehicleId, startDate, endDate, {
         db: tx,
@@ -73,7 +81,11 @@ export async function createBooking(
           vehicleId: input.vehicleId,
           startDate,
           endDate,
+          pickupLocation: input.pickupLocation.trim(),
+          pickupTime: input.pickupTime,
+          returnTime: input.returnTime,
           totalAmount,
+          dailyRateSnapshot: vehicle.dailyRate,
           status: BookingStatus.PROCESSING,
         },
         select: bookingDetailSelect,
@@ -146,6 +158,10 @@ export async function cancelBooking(userId: string, bookingId: string): Promise<
 
     if (booking.status === BookingStatus.EXPIRED) {
       throw badRequest("Expired bookings cannot be cancelled");
+    }
+
+    if (booking.status === BookingStatus.REJECTED) {
+      throw badRequest("Rejected bookings cannot be cancelled");
     }
 
     assertBookingStatusTransition(booking.status, BookingStatus.CANCELLED);

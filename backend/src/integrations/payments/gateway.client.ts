@@ -183,4 +183,31 @@ export const paymentGatewayClient = {
       reason ? { reason } : {},
     );
   },
+
+  confirmPayment(gatewayPaymentId: string): Promise<GatewayPaymentResult> {
+    return requestPayment(
+      "confirmPayment",
+      "POST",
+      `/payments/${encodeURIComponent(gatewayPaymentId)}/confirm`,
+      {},
+    );
+  },
+
+  declinePayment(gatewayPaymentId: string): Promise<GatewayPaymentResult> {
+    return requestPayment(
+      "declinePayment",
+      "POST",
+      `/payments/${encodeURIComponent(gatewayPaymentId)}/decline`,
+      {},
+    );
+  },
+
+  expirePayment(gatewayPaymentId: string): Promise<GatewayPaymentResult> {
+    return requestPayment(
+      "expirePayment",
+      "POST",
+      `/payments/${encodeURIComponent(gatewayPaymentId)}/expire`,
+      {},
+    );
+  },
 };

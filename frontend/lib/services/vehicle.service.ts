@@ -1,5 +1,10 @@
 import { API_V1_URL } from "@/lib/config/api";
-import type { VehicleList, VehicleListQuery } from "@/lib/types/vehicle";
+import type {
+  Vehicle,
+  VehicleAvailability,
+  VehicleList,
+  VehicleListQuery,
+} from "@/lib/types/vehicle";
 
 interface ApiErrorBody {
   code: string;
@@ -82,5 +87,70 @@ export async function getVehicleLocations(signal?: AbortSignal): Promise<string[
 
   return [...new Set(vehicles.map((vehicle) => vehicle.location.trim()).filter(Boolean))].sort(
     (a, b) => a.localeCompare(b, "pt-BR"),
+  );
+}
+
+async function requestVehicle<T>(
+  path: string,
+  fallbackMessage: string,
+  signal?: AbortSignal,
+): Promise<T> {
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_V1_URL}${path}`, {
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+      signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw error;
+    }
+
+    throw new VehicleApiError(
+      `${fallbackMessage} Check your connection and try again.`,
+      0,
+      "NETWORK_ERROR",
+    );
+  }
+
+  const body = (await response.json().catch(() => null)) as
+    { success: true; data: T } | { success: false; error: ApiErrorBody } | null;
+
+  if (!response.ok || !body || body.success === false) {
+    const error = body && body.success === false ? body.error : undefined;
+    throw new VehicleApiError(
+      error?.message ?? `${fallbackMessage} Please try again.`,
+      response.status,
+      error?.code,
+    );
+  }
+
+  return body.data;
+}
+
+export function getVehicleById(vehicleId: string, signal?: AbortSignal): Promise<Vehicle> {
+  return requestVehicle<Vehicle>(
+    `/vehicles/${encodeURIComponent(vehicleId)}`,
+    "Unable to load vehicle details.",
+    signal,
+  );
+}
+
+export function getVehicleAvailability(
+  {
+    vehicleId,
+    startDate,
+    endDate,
+  }: Pick<VehicleAvailability, "vehicleId" | "startDate" | "endDate">,
+  signal?: AbortSignal,
+): Promise<VehicleAvailability> {
+  const query = new URLSearchParams({ startDate, endDate });
+
+  return requestVehicle<VehicleAvailability>(
+    `/vehicles/${encodeURIComponent(vehicleId)}/availability?${query.toString()}`,
+    "Unable to check vehicle availability.",
+    signal,
   );
 }

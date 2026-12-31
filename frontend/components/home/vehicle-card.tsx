@@ -1,4 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Vehicle image hosts are defined dynamically by the API. */
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import type { Vehicle } from "@/lib/types/vehicle";
 
 const dailyRateFormatter = new Intl.NumberFormat("pt-BR", {
@@ -14,7 +16,7 @@ interface VehicleCardProps {
 
 export function VehicleCard({ vehicle }: VehicleCardProps) {
   return (
-    <article className="min-w-0">
+    <article className="group min-w-0">
       <div className="relative aspect-[16/10] overflow-hidden rounded-lg bg-surface">
         <img
           src={vehicle.imageUrl}
@@ -22,6 +24,14 @@ export function VehicleCard({ vehicle }: VehicleCardProps) {
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover"
         />
+        <Link
+          href={`/booking/${vehicle.id}`}
+          aria-label={`Select ${vehicle.brand} ${vehicle.model}`}
+          className="absolute inset-x-3 bottom-3 flex h-11 items-center justify-center gap-2 rounded-full bg-primary text-caption font-bold text-primary-foreground transition-all hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:translate-y-2 lg:opacity-0 lg:group-focus-within:translate-y-0 lg:group-focus-within:opacity-100 lg:group-hover:translate-y-0 lg:group-hover:opacity-100"
+        >
+          Select Car
+          <ArrowRight className="size-icon-sm" aria-hidden="true" />
+        </Link>
       </div>
 
       <div className="mt-3">

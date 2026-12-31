@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -26,6 +26,13 @@ const initialValues: AuthFormValues = {
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const isLogin = mode === "login";
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedReturnTo = searchParams.get("returnTo");
+  const returnTo =
+    requestedReturnTo?.startsWith("/") && !requestedReturnTo.startsWith("//")
+      ? requestedReturnTo
+      : "/";
+  const returnToQuery = returnTo === "/" ? "" : `?returnTo=${encodeURIComponent(returnTo)}`;
   const { login, register: registerAccount, status } = useAuth();
   const [values, setValues] = useState<AuthFormValues>(initialValues);
   const [errors, setErrors] = useState<AuthFormErrors>({});
@@ -35,9 +42,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace("/");
+      router.replace(returnTo);
     }
-  }, [status, router]);
+  }, [status, router, returnTo]);
 
   function handleChange(event: ChangeEvent<HTMLInputElement>): void {
     const field = event.target.name as AuthField;
@@ -122,7 +129,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           Your account is ready. Sign in to continue.
         </p>
         <Link
-          href="/login"
+          href={`/login${returnToQuery}`}
           className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-8 w-full")}
         >
           Back to login
@@ -223,7 +230,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       </div>
 
       <Link
-        href={isLogin ? "/signup" : "/login"}
+        href={`${isLogin ? "/signup" : "/login"}${returnToQuery}`}
         className={cn(buttonVariants({ variant: "outline", size: "md" }), "w-full")}
       >
         {isLogin ? "Signup" : "Login"}

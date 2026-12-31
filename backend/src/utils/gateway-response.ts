@@ -5,6 +5,32 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+export function isSimulatedGatewayResponse(response: Prisma.JsonValue | null): boolean {
+  const indicatesSimulation = (value: unknown): boolean => {
+    if (!isRecord(value)) {
+      return false;
+    }
+
+    if (value.simulated === true) {
+      return true;
+    }
+
+    return (
+      typeof value.environment === "string" && value.environment.trim().toLowerCase() === "staging"
+    );
+  };
+
+  if (indicatesSimulation(response)) {
+    return true;
+  }
+
+  if (isRecord(response) && Array.isArray(response.history)) {
+    return response.history.some((entry) => isRecord(entry) && indicatesSimulation(entry.response));
+  }
+
+  return false;
+}
+
 export function appendGatewayHistory(
   existing: Prisma.JsonValue | null,
   eventType: string,

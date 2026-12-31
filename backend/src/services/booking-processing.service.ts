@@ -4,6 +4,8 @@ import { prisma } from "../config/prisma.js";
 import { logger } from "../utils/logger.js";
 import { hasConflictingBooking } from "./vehicle-availability.service.js";
 
+const REJECTED_BOOKING_REASON = "Vehicle is no longer available for the selected dates.";
+
 export function scheduleBookingProcessing(bookingId: string): void {
   const timer = setTimeout(() => {
     void processBooking(bookingId).catch((error: unknown) => {
@@ -20,6 +22,8 @@ export function scheduleBookingProcessing(bookingId: string): void {
 
 export async function processBooking(bookingId: string, now: Date = new Date()): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "bookings" WHERE "id" = ${bookingId} FOR UPDATE`;
+
     const booking = await tx.booking.findUnique({
       where: { id: bookingId },
       select: {
@@ -43,13 +47,15 @@ export async function processBooking(bookingId: string, now: Date = new Date()):
     );
 
     if (hasConflict) {
-      await tx.booking.updateMany({
+      const rejected = await tx.booking.updateMany({
         where: { id: booking.id, status: BookingStatus.PROCESSING },
-        data: { status: BookingStatus.CANCELLED },
+        data: { status: BookingStatus.REJECTED, statusReason: REJECTED_BOOKING_REASON },
       });
-      logger.warn("Booking cancelled during processing due to conflict", {
-        bookingId: booking.id,
-      });
+      if (rejected.count > 0) {
+        logger.warn("Booking rejected during processing due to conflict", {
+          bookingId: booking.id,
+        });
+      }
       return false;
     }
 
@@ -64,4 +70,27 @@ export async function processBooking(bookingId: string, now: Date = new Date()):
 
     return result.count === 1;
   });
+}
+
+export async function recoverStaleProcessingBookings(now: Date = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - env.BOOKING_PROCESSING_DELAY_MS);
+  const staleBookings = await prisma.booking.findMany({
+    where: {
+      status: BookingStatus.PROCESSING,
+      createdAt: { lte: cutoff },
+    },
+    select: { id: true },
+    orderBy: { createdAt: "asc" },
+    take: 100,
+  });
+
+  let recoveredCount = 0;
+  for (const booking of staleBookings) {
+    const processed = await processBooking(booking.id, now);
+    if (processed) {
+      recoveredCount += 1;
+    }
+  }
+
+  return recoveredCount;
 }

@@ -14,8 +14,11 @@ export interface PaymentDetails {
   bookingId: string;
   gatewayPaymentId: string | null;
   amount: string;
+  currency: string;
   method: PaymentMethod;
   status: PaymentStatus;
+  pixCode: string | null;
+  confirmedAt: string | null;
   resultUnknown: boolean;
   message: string;
   checkout?: PaymentCheckout;

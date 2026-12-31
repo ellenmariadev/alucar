@@ -10,7 +10,7 @@ export type GatewayExternalStatus =
   | "refunded"
   | "expired";
 
-export type GatewaySimulationStatus = "pending" | "approved" | "declined" | "failed";
+export type GatewaySimulationStatus = "pending" | "approved" | "declined" | "failed" | "expired";
 
 export interface GatewayCreatePaymentRequest {
   amount: number;

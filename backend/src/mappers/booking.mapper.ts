@@ -1,3 +1,5 @@
+import { BookingStatus } from "../generated/prisma/client.js";
+import { env } from "../config/env.js";
 import type { BookingDetailRecord, BookingListRecord } from "../repositories/booking.repository.js";
 import type { BookingDetails, BookingSummary } from "../types/booking.js";
 import { calculateRentalDays } from "../utils/dates.js";
@@ -12,10 +14,18 @@ export function toBookingSummary(booking: BookingListRecord): BookingSummary {
     vehicleId: booking.vehicleId,
     startDate: booking.startDate.toISOString(),
     endDate: booking.endDate.toISOString(),
+    pickupLocation: booking.pickupLocation,
+    pickupTime: booking.pickupTime,
+    returnTime: booking.returnTime,
     totalDays: calculateRentalDays(toIsoDate(booking.startDate), toIsoDate(booking.endDate)),
     totalAmount: booking.totalAmount.toFixed(2),
     status: booking.status,
+    statusReason: booking.statusReason,
     expiresAt: booking.expiresAt ? booking.expiresAt.toISOString() : null,
+    processingExpectedAt:
+      booking.status === BookingStatus.PROCESSING
+        ? new Date(booking.createdAt.getTime() + env.BOOKING_PROCESSING_DELAY_MS).toISOString()
+        : null,
     createdAt: booking.createdAt.toISOString(),
     vehicle: {
       id: booking.vehicle.id,
@@ -30,11 +40,12 @@ export function toBookingSummary(booking: BookingListRecord): BookingSummary {
 
 export function toBookingDetail(booking: BookingDetailRecord): BookingDetails {
   const summary = toBookingSummary(booking);
+  const dailyRate = (booking.dailyRateSnapshot ?? booking.vehicle.dailyRate).toFixed(2);
 
   return {
     ...summary,
     updatedAt: booking.updatedAt.toISOString(),
-    dailyRate: booking.vehicle.dailyRate.toFixed(2),
+    dailyRate,
     vehicle: {
       ...summary.vehicle,
       dailyRate: booking.vehicle.dailyRate.toFixed(2),

@@ -2,19 +2,21 @@ import type { BookingStatus, PaymentStatus } from "../generated/prisma/client.js
 import { AppError } from "../utils/app-error.js";
 
 const bookingStatusTransitions: Record<BookingStatus, readonly BookingStatus[]> = {
-  PROCESSING: ["AWAITING_PAYMENT", "EXPIRED", "CANCELLED"],
+  PROCESSING: ["AWAITING_PAYMENT", "EXPIRED", "CANCELLED", "REJECTED"],
   AWAITING_PAYMENT: ["CONFIRMED", "EXPIRED", "CANCELLED"],
   CONFIRMED: ["CANCELLED"],
   EXPIRED: [],
   CANCELLED: [],
+  REJECTED: [],
 };
 
 const paymentStatusTransitions: Record<PaymentStatus, readonly PaymentStatus[]> = {
-  PENDING: ["APPROVED", "DECLINED", "FAILED", "CANCELLED"],
+  PENDING: ["APPROVED", "DECLINED", "FAILED", "CANCELLED", "EXPIRED"],
   APPROVED: ["REFUNDED"],
   DECLINED: [],
   FAILED: [],
   CANCELLED: [],
+  EXPIRED: [],
   REFUNDED: [],
 };
 

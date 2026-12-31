@@ -1,19 +1,9 @@
-import { BookingStatus } from "../generated/prisma/client.js";
 import { env } from "../config/env.js";
-import { prisma } from "../config/prisma.js";
 import { logger } from "../utils/logger.js";
+import { expireOverdueBookings } from "../services/booking-expiration.service.js";
+import { recoverStaleProcessingBookings } from "../services/booking-processing.service.js";
 
-export async function expireOverdueBookings(now: Date = new Date()): Promise<number> {
-  const result = await prisma.booking.updateMany({
-    where: {
-      status: BookingStatus.AWAITING_PAYMENT,
-      expiresAt: { not: null, lte: now },
-    },
-    data: { status: BookingStatus.EXPIRED },
-  });
-
-  return result.count;
-}
+export { expireOverdueBookings };
 
 export function startBookingExpirationJob(): () => void {
   const run = (): void => {
@@ -25,6 +15,18 @@ export function startBookingExpirationJob(): () => void {
       })
       .catch((error: unknown) => {
         logger.error("Booking expiration job failed", {
+          errorMessage: error instanceof Error ? error.message : String(error),
+        });
+      });
+
+    void recoverStaleProcessingBookings()
+      .then((count) => {
+        if (count > 0) {
+          logger.info("Recovered stale processing bookings", { count });
+        }
+      })
+      .catch((error: unknown) => {
+        logger.error("Booking processing recovery job failed", {
           errorMessage: error instanceof Error ? error.message : String(error),
         });
       });

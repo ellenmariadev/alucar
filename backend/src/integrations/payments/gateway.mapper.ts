@@ -12,7 +12,7 @@ const gatewayStatusMap: Record<GatewayExternalStatus, PaymentStatus> = {
   failed: "FAILED",
   cancelled: "CANCELLED",
   refunded: "REFUNDED",
-  expired: "FAILED",
+  expired: "EXPIRED",
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -13,6 +13,7 @@ enum BookingStatus {
   CONFIRMED
   EXPIRED
   CANCELLED
+  REJECTED
 }
 
 enum PaymentStatus {
@@ -21,6 +22,7 @@ enum PaymentStatus {
   DECLINED
   FAILED
   CANCELLED
+  EXPIRED
   REFUNDED
 }
 
@@ -62,19 +64,24 @@ model Vehicle {
 }
 
 model Booking {
-  id          String        @id @default(uuid())
-  userId      String        @map("user_id")
-  vehicleId   String        @map("vehicle_id")
-  startDate   DateTime      @map("start_date")
-  endDate     DateTime      @map("end_date")
-  totalAmount Decimal       @db.Decimal(12, 2) @map("total_amount")
-  status      BookingStatus @default(PROCESSING)
-  expiresAt   DateTime?     @map("expires_at")
-  createdAt   DateTime      @default(now()) @map("created_at")
-  updatedAt   DateTime      @updatedAt @map("updated_at")
-  user        User          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  vehicle     Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  payments    Payment[]
+  id                String        @id @default(uuid())
+  userId            String        @map("user_id")
+  vehicleId         String        @map("vehicle_id")
+  startDate         DateTime      @map("start_date")
+  endDate           DateTime      @map("end_date")
+  pickupLocation    String?       @map("pickup_location")
+  pickupTime        String?       @map("pickup_time")
+  returnTime        String?       @map("return_time")
+  totalAmount       Decimal       @db.Decimal(12, 2) @map("total_amount")
+  dailyRateSnapshot Decimal?      @db.Decimal(12, 2) @map("daily_rate_snapshot")
+  status            BookingStatus @default(PROCESSING)
+  statusReason      String?       @map("status_reason")
+  expiresAt         DateTime?     @map("expires_at")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  user              User          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  vehicle           Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  payments          Payment[]
 
   @@index([userId])
   @@index([vehicleId, startDate, endDate])
@@ -88,9 +95,12 @@ model Payment {
   idempotencyKey   String?       @unique @map("idempotency_key")
   gatewayPaymentId String?       @unique @map("gateway_payment_id")
   amount           Decimal       @db.Decimal(12, 2)
+  currency         String        @default("BRL")
   method           PaymentMethod
   status           PaymentStatus @default(PENDING)
+  pixCode          String?       @db.Text @map("pix_code")
   gatewayResponse  Json?         @map("gateway_response")
+  confirmedAt      DateTime?     @map("confirmed_at")
   createdAt        DateTime      @default(now()) @map("created_at")
   updatedAt        DateTime      @updatedAt @map("updated_at")
   booking          Booking       @relation(fields: [bookingId], references: [id], onDelete: Restrict, onUpdate: Cascade)

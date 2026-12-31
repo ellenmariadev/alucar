@@ -27,3 +27,11 @@ export interface VehicleListQuery {
   search?: string;
   location?: string;
 }
+
+export interface VehicleAvailability {
+  vehicleId: string;
+  available: boolean;
+  startDate: string;
+  endDate: string;
+  message?: string;
+}

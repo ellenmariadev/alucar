@@ -6,9 +6,12 @@ export const paymentSelect = {
   idempotencyKey: true,
   gatewayPaymentId: true,
   amount: true,
+  currency: true,
   method: true,
   status: true,
+  pixCode: true,
   gatewayResponse: true,
+  confirmedAt: true,
   createdAt: true,
   updatedAt: true,
 } as const;

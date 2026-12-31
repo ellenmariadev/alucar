@@ -8,10 +8,10 @@ import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
 
 const navigation = [
-  { label: "Cars", href: "#fleet" },
+  { label: "Cars", href: "/#fleet" },
   { label: "My Rents", href: "/my-rents" },
-  { label: "About Us", href: "#about" },
-  { label: "Contact Us", href: "#contact" },
+  { label: "About Us", href: "/#about" },
+  { label: "Contact Us", href: "/#contact" },
 ];
 
 export function Header() {

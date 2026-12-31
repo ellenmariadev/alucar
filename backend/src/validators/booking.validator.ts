@@ -8,7 +8,18 @@ export const bookingStatusSchema = z.enum([
   "CONFIRMED",
   "EXPIRED",
   "CANCELLED",
+  "REJECTED",
 ]);
+
+export const pickupLocationSchema = z
+  .string()
+  .trim()
+  .min(1, "Pickup location is required")
+  .max(120, "Pickup location must be at most 120 characters");
+
+export const timeOfDaySchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Time must use HH:mm format");
 
 export const MIN_BOOKING_DAYS = 1;
 export const MAX_BOOKING_DAYS = 90;
@@ -18,6 +29,9 @@ export const createBookingSchema = z
     vehicleId: uuidSchema,
     startDate: dateOnlySchema,
     endDate: dateOnlySchema,
+    pickupLocation: pickupLocationSchema,
+    pickupTime: timeOfDaySchema,
+    returnTime: timeOfDaySchema,
   })
   .superRefine((data, ctx) => {
     if (data.startDate < todayUtcDateOnly()) {

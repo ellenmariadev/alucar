@@ -151,11 +151,11 @@ export const schemas = {
   },
   BookingStatus: {
     type: "string",
-    enum: ["PROCESSING", "AWAITING_PAYMENT", "CONFIRMED", "EXPIRED", "CANCELLED"],
+    enum: ["PROCESSING", "AWAITING_PAYMENT", "CONFIRMED", "EXPIRED", "CANCELLED", "REJECTED"],
   },
   PaymentStatus: {
     type: "string",
-    enum: ["PENDING", "APPROVED", "DECLINED", "FAILED", "CANCELLED", "REFUNDED"],
+    enum: ["PENDING", "APPROVED", "DECLINED", "FAILED", "CANCELLED", "EXPIRED", "REFUNDED"],
   },
   PaymentMethod: { type: "string", enum: ["PIX"] },
   BookingVehicleSummary: {
@@ -198,10 +198,15 @@ export const schemas = {
       "vehicleId",
       "startDate",
       "endDate",
+      "pickupLocation",
+      "pickupTime",
+      "returnTime",
       "totalDays",
       "totalAmount",
       "status",
+      "statusReason",
       "expiresAt",
+      "processingExpectedAt",
       "createdAt",
       "vehicle",
     ],
@@ -210,10 +215,41 @@ export const schemas = {
       vehicleId: { type: "string", format: "uuid" },
       startDate: { type: "string", format: "date-time", example: "2027-01-10T00:00:00.000Z" },
       endDate: { type: "string", format: "date-time", example: "2027-01-15T00:00:00.000Z" },
+      pickupLocation: {
+        type: "string",
+        nullable: true,
+        description: "Informative pickup location. Legacy bookings may be null.",
+        example: "São Paulo",
+      },
+      pickupTime: {
+        type: "string",
+        nullable: true,
+        description: "Informative pickup time in HH:mm format. Legacy bookings may be null.",
+        example: "09:30",
+      },
+      returnTime: {
+        type: "string",
+        nullable: true,
+        description: "Informative return time in HH:mm format. Legacy bookings may be null.",
+        example: "18:00",
+      },
       totalDays: { type: "integer", minimum: 1, example: 5 },
       totalAmount: { type: "string", example: "949.50" },
       status: { $ref: "#/components/schemas/BookingStatus" },
+      statusReason: {
+        type: "string",
+        nullable: true,
+        description: "Public explanation for terminal or rejected states when available.",
+        example: null,
+      },
       expiresAt: { type: "string", format: "date-time", nullable: true },
+      processingExpectedAt: {
+        type: "string",
+        format: "date-time",
+        nullable: true,
+        description:
+          "Expected completion time for automatic processing while status is PROCESSING; null otherwise.",
+      },
       createdAt: { type: "string", format: "date-time" },
       vehicle: { $ref: "#/components/schemas/BookingVehicleSummary" },
     },
@@ -226,7 +262,12 @@ export const schemas = {
         required: ["updatedAt", "dailyRate", "vehicle", "payments"],
         properties: {
           updatedAt: { type: "string", format: "date-time" },
-          dailyRate: { type: "string", example: "189.90" },
+          dailyRate: {
+            type: "string",
+            description:
+              "Persisted daily rate snapshot at booking creation, falling back to vehicle rate for legacy bookings.",
+            example: "189.90",
+          },
           vehicle: { $ref: "#/components/schemas/BookingVehicleDetails" },
           payments: {
             type: "array",
@@ -238,7 +279,7 @@ export const schemas = {
   },
   CreateBookingRequest: {
     type: "object",
-    required: ["vehicleId", "startDate", "endDate"],
+    required: ["vehicleId", "startDate", "endDate", "pickupLocation", "pickupTime", "returnTime"],
     properties: {
       vehicleId: { type: "string", format: "uuid" },
       startDate: {
@@ -253,6 +294,26 @@ export const schemas = {
         description:
           "Rental end date in YYYY-MM-DD format. Must be after startDate. Minimum 1 day, maximum 90 days.",
         example: "2027-01-15",
+      },
+      pickupLocation: {
+        type: "string",
+        minLength: 1,
+        maxLength: 120,
+        description:
+          "Required pickup location. Trimmed and matched case-insensitively against the selected vehicle location. Informative only; does not affect price or availability.",
+        example: "São Paulo",
+      },
+      pickupTime: {
+        type: "string",
+        pattern: "^([01]\\d|2[0-3]):[0-5]\\d$",
+        description: "Informative pickup time in HH:mm format.",
+        example: "09:30",
+      },
+      returnTime: {
+        type: "string",
+        pattern: "^([01]\\d|2[0-3]):[0-5]\\d$",
+        description: "Informative return time in HH:mm format.",
+        example: "18:00",
       },
     },
   },
@@ -300,8 +361,11 @@ export const schemas = {
       "bookingId",
       "gatewayPaymentId",
       "amount",
+      "currency",
       "method",
       "status",
+      "pixCode",
+      "confirmedAt",
       "resultUnknown",
       "message",
       "createdAt",
@@ -312,8 +376,11 @@ export const schemas = {
       bookingId: { type: "string", format: "uuid" },
       gatewayPaymentId: { type: "string", nullable: true, example: "payments_0123456789abcdef" },
       amount: { type: "string", example: "379.80" },
+      currency: { type: "string", default: "BRL", example: "BRL" },
       method: { $ref: "#/components/schemas/PaymentMethod" },
       status: { $ref: "#/components/schemas/PaymentStatus" },
+      pixCode: { type: "string", nullable: true },
+      confirmedAt: { type: "string", format: "date-time", nullable: true },
       resultUnknown: {
         type: "boolean",
         description: "True when the gateway result is unknown (for example, timeout).",
@@ -334,6 +401,17 @@ export const schemas = {
     },
     description:
       "Only bookingId and method are accepted. Amount and status are controlled by the backend.",
+  },
+  SimulatePaymentRequest: {
+    type: "object",
+    required: ["action"],
+    properties: {
+      action: {
+        type: "string",
+        enum: ["confirm", "decline", "expire"],
+        description: "Desired simulated gateway action. Client status fields are not accepted.",
+      },
+    },
   },
   PaymentResponse: {
     type: "object",
@@ -384,7 +462,7 @@ export const schemas = {
             type: "string",
             example: "VALIDATION_ERROR",
             description:
-              "Machine-readable error code, such as VALIDATION_ERROR, AUTHENTICATION_REQUIRED, RESOURCE_NOT_FOUND, RESOURCE_CONFLICT, PAYMENT_GATEWAY_UNAVAILABLE, PAYMENT_GATEWAY_TIMEOUT.",
+              "Machine-readable error code, such as VALIDATION_ERROR, AUTHENTICATION_REQUIRED, RESOURCE_NOT_FOUND, RESOURCE_CONFLICT, PAYMENT_SIMULATION_DISABLED, PAYMENT_GATEWAY_UNAVAILABLE, PAYMENT_GATEWAY_TIMEOUT.",
           },
           message: { type: "string", example: "Validation failed" },
           details: {

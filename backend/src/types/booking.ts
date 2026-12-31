@@ -26,10 +26,15 @@ export interface BookingSummary {
   vehicleId: string;
   startDate: string;
   endDate: string;
+  pickupLocation: string | null;
+  pickupTime: string | null;
+  returnTime: string | null;
   totalDays: number;
   totalAmount: string;
   status: BookingStatus;
+  statusReason: string | null;
   expiresAt: string | null;
+  processingExpectedAt: string | null;
   createdAt: string;
   vehicle: BookingVehicleSummary;
 }

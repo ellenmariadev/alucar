@@ -55,11 +55,34 @@ function parseNodeEnv(value: string | undefined): NodeEnv {
   return "development";
 }
 
+function parseBoolean(name: string, value: string | undefined, fallback: boolean): boolean {
+  const normalized = value?.trim().toLowerCase();
+  if (!normalized) {
+    return fallback;
+  }
+  if (normalized === "true") {
+    return true;
+  }
+  if (normalized === "false") {
+    return false;
+  }
+  throw new Error(`Invalid ${name} value: ${value}`);
+}
+
 const nodeEnv = parseNodeEnv(process.env.NODE_ENV);
 const corsOriginValue = process.env.CORS_ORIGIN?.trim();
+const paymentSimulationEnabled = parseBoolean(
+  "PAYMENT_SIMULATION_ENABLED",
+  process.env.PAYMENT_SIMULATION_ENABLED,
+  false,
+);
 
 if (nodeEnv === "production" && !corsOriginValue) {
   throw new Error("Missing required environment variable: CORS_ORIGIN");
+}
+
+if (nodeEnv === "production" && paymentSimulationEnabled) {
+  throw new Error("PAYMENT_SIMULATION_ENABLED must be false in production");
 }
 
 const corsOrigins = (corsOriginValue ?? "http://localhost:3000")
@@ -117,6 +140,7 @@ export const env = Object.freeze({
     process.env.PAYMENT_GATEWAY_TIMEOUT_MS,
     10_000,
   ),
+  PAYMENT_SIMULATION_ENABLED: paymentSimulationEnabled,
 });
 
 export function assertPaymentGatewayConfigured(): void {

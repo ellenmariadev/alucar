@@ -21,6 +21,8 @@ function statusMessage(status: PaymentRecord["status"], resultUnknown: boolean):
       return "Payment failed during processing.";
     case "CANCELLED":
       return "Payment cancelled.";
+    case "EXPIRED":
+      return "Payment expired.";
     case "REFUNDED":
       return "Payment refunded.";
   }
@@ -32,7 +34,8 @@ function buildCheckout(record: PaymentRecord): PaymentCheckout | undefined {
   }
 
   const response = isRecord(record.gatewayResponse) ? record.gatewayResponse : {};
-  const pixCode = typeof response.pix_code === "string" ? response.pix_code : null;
+  const pixCode =
+    record.pixCode ?? (typeof response.pix_code === "string" ? response.pix_code : null);
   const environment = typeof response.environment === "string" ? response.environment : null;
   const simulated = response.simulated === true || environment === "staging";
 
@@ -60,8 +63,11 @@ export function toPaymentDetails(record: PaymentRecord): PaymentDetails {
     bookingId: record.bookingId,
     gatewayPaymentId: record.gatewayPaymentId,
     amount: record.amount.toFixed(2),
+    currency: record.currency,
     method: record.method,
     status: record.status,
+    pixCode: record.pixCode,
+    confirmedAt: record.confirmedAt ? record.confirmedAt.toISOString() : null,
     resultUnknown,
     message: statusMessage(record.status, resultUnknown),
     ...(checkout ? { checkout } : {}),
