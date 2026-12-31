@@ -18,6 +18,14 @@ function parsePort(value: string | undefined): number {
   return port;
 }
 
+function parsePositiveInt(name: string, value: string | undefined, fallback: number): number {
+  const parsed = Number(value ?? fallback);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new Error(`Invalid ${name} value: ${value}`);
+  }
+  return parsed;
+}
+
 function parseNodeEnv(value: string | undefined): NodeEnv {
   if (value === "production" || value === "test" || value === "development") {
     return value;
@@ -25,10 +33,33 @@ function parseNodeEnv(value: string | undefined): NodeEnv {
   return "development";
 }
 
+const nodeEnv = parseNodeEnv(process.env.NODE_ENV);
+const corsOriginValue = process.env.CORS_ORIGIN?.trim();
+
+if (nodeEnv === "production" && !corsOriginValue) {
+  throw new Error("Missing required environment variable: CORS_ORIGIN");
+}
+
+const corsOrigins = (corsOriginValue ?? "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 export const env = Object.freeze({
-  NODE_ENV: parseNodeEnv(process.env.NODE_ENV),
+  NODE_ENV: nodeEnv,
   PORT: parsePort(process.env.PORT),
-  CORS_ORIGIN: process.env.CORS_ORIGIN?.trim() || "http://localhost:3000",
+  CORS_ORIGINS: corsOrigins,
+  PAYLOAD_LIMIT: process.env.PAYLOAD_LIMIT?.trim() || "1mb",
+  RATE_LIMIT_WINDOW_MS: parsePositiveInt(
+    "RATE_LIMIT_WINDOW_MS",
+    process.env.RATE_LIMIT_WINDOW_MS,
+    15 * 60 * 1000,
+  ),
+  RATE_LIMIT_MAX: parsePositiveInt(
+    "RATE_LIMIT_MAX",
+    process.env.RATE_LIMIT_MAX,
+    nodeEnv === "production" ? 100 : 1000,
+  ),
   DATABASE_URL: required("DATABASE_URL"),
   JWT_SECRET: required("JWT_SECRET"),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN?.trim() || "1d",
