@@ -1,8 +1,6 @@
 import { Router } from "express";
-import type { Request, Response } from "express";
+import { getHealth } from "../controllers/health.controller.js";
 
 export const healthRouter = Router();
 
-healthRouter.get("/", (_req: Request, res: Response) => {
-  res.status(200).json({ status: "ok" });
-});
+healthRouter.get("/", getHealth);
