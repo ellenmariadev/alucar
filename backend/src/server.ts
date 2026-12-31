@@ -1,9 +1,16 @@
 import { createApp } from "./app.js";
-import { env } from "./config/env.js";
+import { assertPaymentGatewayConfigured, env } from "./config/env.js";
 import { connectDatabase, disconnectDatabase } from "./config/prisma.js";
 import { startBookingExpirationJob } from "./jobs/booking-expiration.job.js";
 
 async function startServer(): Promise<void> {
+  try {
+    assertPaymentGatewayConfigured();
+  } catch (error) {
+    console.error("Invalid payment gateway configuration:", error);
+    process.exit(1);
+  }
+
   try {
     await connectDatabase();
     console.log("Database connected");

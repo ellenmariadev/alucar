@@ -85,6 +85,7 @@ model Booking {
 model Payment {
   id               String        @id @default(uuid())
   bookingId        String        @map("booking_id")
+  idempotencyKey   String?       @unique @map("idempotency_key")
   gatewayPaymentId String?       @unique @map("gateway_payment_id")
   amount           Decimal       @db.Decimal(12, 2)
   method           PaymentMethod

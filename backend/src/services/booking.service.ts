@@ -1,5 +1,7 @@
 import { BookingStatus, PaymentStatus, Prisma } from "../generated/prisma/client.js";
 import { prisma } from "../config/prisma.js";
+import { paymentGatewayClient } from "../integrations/payments/gateway.client.js";
+import { PaymentGatewayError } from "../integrations/payments/gateway.errors.js";
 import { toBookingDetail, toBookingSummary } from "../mappers/booking.mapper.js";
 import {
   bookingDetailSelect,
@@ -11,6 +13,7 @@ import type { BookingDetails, BookingSummary } from "../types/booking.js";
 import type { PaginatedResult } from "../types/pagination.js";
 import { badRequest, conflict, notFound } from "../utils/app-error.js";
 import { calculateRentalDays, parseDateOnlyToUtc } from "../utils/dates.js";
+import { appendGatewayHistory } from "../utils/gateway-response.js";
 import { buildPaginationMeta } from "../utils/pagination.js";
 import type { BookingFiltersQuery, CreateBookingInput } from "../validators/booking.validator.js";
 import { scheduleBookingProcessing } from "./booking-processing.service.js";
@@ -147,18 +150,87 @@ export async function cancelBooking(userId: string, bookingId: string): Promise<
 
     assertBookingStatusTransition(booking.status, BookingStatus.CANCELLED);
 
-    for (const payment of booking.payments) {
+    const payments = await tx.payment.findMany({
+      where: { bookingId: booking.id },
+      select: {
+        id: true,
+        status: true,
+        gatewayPaymentId: true,
+        gatewayResponse: true,
+      },
+    });
+
+    for (const payment of payments) {
       if (payment.status === PaymentStatus.PENDING) {
         assertPaymentStatusTransition(payment.status, PaymentStatus.CANCELLED);
+
+        if (!payment.gatewayPaymentId) {
+          const gatewayResponse = appendGatewayHistory(
+            payment.gatewayResponse,
+            "local_cancellation",
+            {
+              simulated: true,
+              localSimulation: true,
+              reason: "Payment had no gateway identifier",
+            },
+          );
+          await tx.payment.update({
+            where: { id: payment.id },
+            data: { status: PaymentStatus.CANCELLED, gatewayResponse },
+          });
+          continue;
+        }
+
+        const result = await paymentGatewayClient.cancelPayment(payment.gatewayPaymentId);
+        if (result.internalStatus !== PaymentStatus.CANCELLED) {
+          throw new PaymentGatewayError(
+            "invalid_response",
+            "Payment gateway did not confirm the cancellation",
+            { unknownResult: true },
+          );
+        }
+
+        const gatewayResponse = appendGatewayHistory(
+          payment.gatewayResponse,
+          "cancellation",
+          result.rawResponse,
+        );
         await tx.payment.update({
           where: { id: payment.id },
-          data: { status: PaymentStatus.CANCELLED },
+          data: {
+            status: PaymentStatus.CANCELLED,
+            ...(result.gatewayPaymentId ? { gatewayPaymentId: result.gatewayPaymentId } : {}),
+            gatewayResponse,
+          },
         });
       } else if (payment.status === PaymentStatus.APPROVED) {
         assertPaymentStatusTransition(payment.status, PaymentStatus.REFUNDED);
+
+        if (!payment.gatewayPaymentId) {
+          throw conflict("Approved payment cannot be refunded without a gateway identifier");
+        }
+
+        const result = await paymentGatewayClient.refundPayment(payment.gatewayPaymentId);
+        if (result.internalStatus !== PaymentStatus.REFUNDED) {
+          throw new PaymentGatewayError(
+            "invalid_response",
+            "Payment gateway did not confirm the refund",
+            { unknownResult: true },
+          );
+        }
+
+        const gatewayResponse = appendGatewayHistory(
+          payment.gatewayResponse,
+          "refund",
+          result.rawResponse,
+        );
         await tx.payment.update({
           where: { id: payment.id },
-          data: { status: PaymentStatus.REFUNDED },
+          data: {
+            status: PaymentStatus.REFUNDED,
+            ...(result.gatewayPaymentId ? { gatewayPaymentId: result.gatewayPaymentId } : {}),
+            gatewayResponse,
+          },
         });
       }
     }

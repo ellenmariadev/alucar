@@ -15,7 +15,6 @@ export const paymentStatusSchema = z.enum([
 export const createPaymentSchema = z.object({
   bookingId: uuidSchema,
   method: paymentMethodSchema,
-  amount: z.coerce.number().positive("Amount must be positive").max(1_000_000),
 });
 
 export const paymentFiltersQuerySchema = paginationQuerySchema.extend({
@@ -25,8 +24,9 @@ export const paymentFiltersQuerySchema = paginationQuerySchema.extend({
 });
 
 export const paymentParamSchema = z.object({
-  id: uuidSchema,
+  paymentId: uuidSchema,
 });
 
 export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
 export type PaymentFiltersQuery = z.infer<typeof paymentFiltersQuerySchema>;
+export type PaymentParams = z.infer<typeof paymentParamSchema>;

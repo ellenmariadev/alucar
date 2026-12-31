@@ -108,7 +108,19 @@ export const env = Object.freeze({
     process.env.BOOKING_EXPIRATION_INTERVAL_MS,
     60_000,
   ),
-  PAYMENT_GATEWAY_URL: process.env.PAYMENT_GATEWAY_URL?.trim() || undefined,
-  PAYMENT_GATEWAY_API_KEY: process.env.PAYMENT_GATEWAY_API_KEY?.trim() || undefined,
+  PAYMENT_GATEWAY_URL:
+    process.env.PAYMENT_GATEWAY_URL?.trim() || "https://www.juntosefaz.com.br/gateway/api/v1",
+  PAYMENT_GATEWAY_API_KEY: process.env.PAYMENT_GATEWAY_API_KEY?.trim() || "",
   PAYMENT_GATEWAY_WEBHOOK_SECRET: process.env.PAYMENT_GATEWAY_WEBHOOK_SECRET?.trim() || undefined,
+  PAYMENT_GATEWAY_TIMEOUT_MS: parsePositiveInt(
+    "PAYMENT_GATEWAY_TIMEOUT_MS",
+    process.env.PAYMENT_GATEWAY_TIMEOUT_MS,
+    10_000,
+  ),
 });
+
+export function assertPaymentGatewayConfigured(): void {
+  if (!env.PAYMENT_GATEWAY_URL || !env.PAYMENT_GATEWAY_API_KEY) {
+    throw new Error("Missing required environment variable: PAYMENT_GATEWAY_API_KEY");
+  }
+}
