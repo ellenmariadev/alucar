@@ -7,7 +7,6 @@ const SENSITIVE_KEY_PATTERN = /token|secret|authorization|password|api[-_]?key/i
 const gatewayStatusMap: Record<GatewayExternalStatus, PaymentStatus> = {
   pending: "PENDING",
   approved: "APPROVED",
-  confirmed: "APPROVED",
   declined: "DECLINED",
   failed: "FAILED",
   cancelled: "CANCELLED",

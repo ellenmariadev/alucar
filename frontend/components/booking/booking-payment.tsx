@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import type {
   BookingDetails,
   BookingPayment as BookingPaymentAttempt,
+  PaymentAction,
   PaymentDetails,
-  PaymentSimulationAction,
   PaymentStatus,
 } from "@/lib/types/booking";
 import { formatBrl } from "@/lib/utils/currency";
@@ -21,9 +21,9 @@ interface BookingPaymentProps {
   error: string | null;
   onCreatePayment: () => Promise<void>;
   onRetryPayment: () => Promise<void>;
-  onSimulate: (action: PaymentSimulationAction) => Promise<void>;
-  simulatingAction: PaymentSimulationAction | null;
-  simulationError: string | null;
+  onSandboxAction: (action: PaymentAction) => Promise<void>;
+  pendingAction: PaymentAction | null;
+  actionError: string | null;
 }
 
 const expirationFormatter = new Intl.DateTimeFormat("en-US", {
@@ -35,8 +35,6 @@ const attemptDateFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeStyle: "short",
 });
-
-const simulationEnabled = process.env.NEXT_PUBLIC_PAYMENT_SIMULATION_ENABLED === "true";
 
 const paymentStatusLabels: Record<PaymentStatus, string> = {
   PENDING: "Awaiting payment",
@@ -67,9 +65,9 @@ export function BookingPayment({
   error,
   onCreatePayment,
   onRetryPayment,
-  onSimulate,
-  simulatingAction,
-  simulationError,
+  onSandboxAction,
+  pendingAction,
+  actionError,
 }: BookingPaymentProps) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
   const [now, setNow] = useState<number | null>(null);
@@ -120,8 +118,8 @@ export function BookingPayment({
   const isIllustrativeCheckout = Boolean(checkout && (checkout.simulated || !checkout.payable));
   const showPaymentCode = payment?.status === "PENDING" && Boolean(pixCode);
   const showWaitingState = payment?.status === "PENDING" && !pixCode && !payment.resultUnknown;
-  const showSimulationControls =
-    simulationEnabled && payment?.status === "PENDING" && payment.checkout?.simulated === true;
+  const showSandboxControls =
+    payment?.status === "PENDING" && payment.sandboxActionsEnabled === true;
 
   async function copyPixCode(code: string): Promise<void> {
     try {
@@ -268,52 +266,42 @@ export function BookingPayment({
             </Button>
           ) : null}
 
-          {showSimulationControls ? (
+          {showSandboxControls ? (
             <div
               className="mt-5 rounded-xl border border-info/40 bg-info/10 p-4 text-left"
-              aria-label="Sandbox payment simulation controls"
+              aria-label="Sandbox payment controls"
             >
               <p className="text-caption font-bold uppercase tracking-wider text-info">
                 Demo controls — sandbox only
               </p>
               <p className="mt-2 text-caption text-neutral">
-                Simulate a payment provider result for this sandbox payment. These controls are
-                unavailable in production.
+                Ask ALUCAR to request approval or decline from the payment gateway. The result is
+                persisted by ALUCAR and these controls are only available for sandbox payments.
               </p>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <Button
                   size="sm"
                   className="flex-1"
-                  isLoading={simulatingAction === "confirm"}
-                  disabled={Boolean(simulatingAction)}
-                  onClick={() => void onSimulate("confirm")}
+                  isLoading={pendingAction === "approve"}
+                  disabled={Boolean(pendingAction)}
+                  onClick={() => void onSandboxAction("approve")}
                 >
-                  Simulate confirmation
+                  Simulate approval
                 </Button>
                 <Button
                   size="sm"
                   variant="secondary"
                   className="flex-1"
-                  isLoading={simulatingAction === "decline"}
-                  disabled={Boolean(simulatingAction)}
-                  onClick={() => void onSimulate("decline")}
+                  isLoading={pendingAction === "decline"}
+                  disabled={Boolean(pendingAction)}
+                  onClick={() => void onSandboxAction("decline")}
                 >
                   Simulate decline
                 </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="flex-1"
-                  isLoading={simulatingAction === "expire"}
-                  disabled={Boolean(simulatingAction)}
-                  onClick={() => void onSimulate("expire")}
-                >
-                  Simulate expiration
-                </Button>
               </div>
-              {simulationError ? (
+              {actionError ? (
                 <p className="mt-3 text-caption text-error" role="alert">
-                  {simulationError}
+                  {actionError}
                 </p>
               ) : null}
             </div>

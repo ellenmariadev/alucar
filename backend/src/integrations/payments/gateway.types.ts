@@ -1,16 +1,7 @@
 import type { PaymentMethod, PaymentStatus } from "../../generated/prisma/client.js";
 
 export type GatewayExternalStatus =
-  | "pending"
-  | "approved"
-  | "confirmed"
-  | "declined"
-  | "failed"
-  | "cancelled"
-  | "refunded"
-  | "expired";
-
-export type GatewaySimulationStatus = "pending" | "approved" | "declined" | "failed" | "expired";
+  "pending" | "approved" | "declined" | "failed" | "cancelled" | "refunded" | "expired";
 
 export interface GatewayCreatePaymentRequest {
   amount: number;

@@ -20,6 +20,7 @@ export interface PaymentDetails {
   pixCode: string | null;
   confirmedAt: string | null;
   resultUnknown: boolean;
+  sandboxActionsEnabled: boolean;
   message: string;
   checkout?: PaymentCheckout;
   createdAt: string;

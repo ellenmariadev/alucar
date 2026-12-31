@@ -22,7 +22,7 @@ export const openApiSpec = {
     title: "ALUCAR API",
     version: "1.0.0",
     description:
-      "REST API for the ALUCAR vehicle rental and payment platform. Includes JWT authentication, vehicle discovery and availability, booking lifecycle, and PIX payment integration with the Juntos se Faz sandbox. Payment operations in sandbox are simulated: PIX codes are demonstrative and not for real payment.",
+      "REST API for the ALUCAR vehicle rental and payment platform. Includes JWT authentication, vehicle discovery and availability, booking lifecycle, and PIX payment integration with the Juntos se Faz sandbox. The backend delegates payment operations to the gateway and persists every result in PostgreSQL; sandbox PIX codes are demonstrative and not for real payment.",
     contact: { name: "ALUCAR" },
   },
   servers: [
@@ -36,7 +36,7 @@ export const openApiSpec = {
     { name: "Bookings", description: "Booking creation, history, details and cancellation" },
     {
       name: "Payments",
-      description: "PIX payment creation, consultation, cancellation and refund",
+      description: "PIX payment creation, consultation, sandbox actions, cancellation and refund",
     },
   ],
   components: {

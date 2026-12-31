@@ -4,7 +4,7 @@ export type BookingStatus =
 export type PaymentStatus =
   "PENDING" | "APPROVED" | "DECLINED" | "FAILED" | "CANCELLED" | "REFUNDED" | "EXPIRED";
 
-export type PaymentSimulationAction = "confirm" | "decline" | "expire";
+export type PaymentAction = "approve" | "decline";
 
 export interface CreateBookingInput {
   vehicleId: string;
@@ -97,6 +97,7 @@ export interface PaymentDetails {
   method: "PIX";
   status: PaymentStatus;
   resultUnknown: boolean;
+  sandboxActionsEnabled: boolean;
   message: string;
   checkout?: PaymentCheckout;
   confirmedAt: string | null;

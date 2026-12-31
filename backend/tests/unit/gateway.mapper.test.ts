@@ -4,10 +4,10 @@ import { PaymentGatewayError } from "../../src/integrations/payments/gateway.err
 import { toGatewayPaymentResult } from "../../src/integrations/payments/gateway.mapper.js";
 
 describe("gateway payment mapper", () => {
-  it("maps confirmed gateway status to APPROVED", () => {
+  it("maps approved gateway status to APPROVED", () => {
     const result = toGatewayPaymentResult({
       id: "payments_123",
-      status: "confirmed",
+      status: "approved",
       method: "pix",
       amount: 189.9,
       currency: "BRL",
@@ -17,7 +17,7 @@ describe("gateway payment mapper", () => {
     });
 
     assert.equal(result.gatewayPaymentId, "payments_123");
-    assert.equal(result.gatewayStatus, "confirmed");
+    assert.equal(result.gatewayStatus, "approved");
     assert.equal(result.internalStatus, "APPROVED");
     assert.equal(result.pixCode, "PIX_CODE");
     assert.equal(result.environment, "staging");

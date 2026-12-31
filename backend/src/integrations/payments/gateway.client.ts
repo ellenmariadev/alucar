@@ -159,11 +159,26 @@ export const paymentGatewayClient = {
       currency: input.currency,
       reference: input.reference,
       method: input.method,
+      status: "pending",
     });
   },
 
-  getPayment(gatewayPaymentId: string): Promise<GatewayPaymentResult> {
-    return requestPayment("getPayment", "GET", `/payments/${encodeURIComponent(gatewayPaymentId)}`);
+  approvePayment(gatewayPaymentId: string, reason?: string): Promise<GatewayPaymentResult> {
+    return requestPayment(
+      "approvePayment",
+      "POST",
+      `/payments/${encodeURIComponent(gatewayPaymentId)}/approve`,
+      reason ? { reason } : {},
+    );
+  },
+
+  declinePayment(gatewayPaymentId: string, reason?: string): Promise<GatewayPaymentResult> {
+    return requestPayment(
+      "declinePayment",
+      "POST",
+      `/payments/${encodeURIComponent(gatewayPaymentId)}/decline`,
+      reason ? { reason } : {},
+    );
   },
 
   cancelPayment(gatewayPaymentId: string, reason?: string): Promise<GatewayPaymentResult> {
@@ -181,33 +196,6 @@ export const paymentGatewayClient = {
       "POST",
       `/payments/${encodeURIComponent(gatewayPaymentId)}/refund`,
       reason ? { reason } : {},
-    );
-  },
-
-  confirmPayment(gatewayPaymentId: string): Promise<GatewayPaymentResult> {
-    return requestPayment(
-      "confirmPayment",
-      "POST",
-      `/payments/${encodeURIComponent(gatewayPaymentId)}/confirm`,
-      {},
-    );
-  },
-
-  declinePayment(gatewayPaymentId: string): Promise<GatewayPaymentResult> {
-    return requestPayment(
-      "declinePayment",
-      "POST",
-      `/payments/${encodeURIComponent(gatewayPaymentId)}/decline`,
-      {},
-    );
-  },
-
-  expirePayment(gatewayPaymentId: string): Promise<GatewayPaymentResult> {
-    return requestPayment(
-      "expirePayment",
-      "POST",
-      `/payments/${encodeURIComponent(gatewayPaymentId)}/expire`,
-      {},
     );
   },
 };

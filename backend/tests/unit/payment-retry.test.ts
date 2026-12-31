@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { resolvePaymentIdempotencyKey } from "../../src/utils/idempotency.js";
-import { isSimulatedGatewayResponse } from "../../src/utils/gateway-response.js";
+import { isSandboxGatewayResponse } from "../../src/utils/gateway-response.js";
 
 describe("payment idempotency key resolution", () => {
   it("generates a fresh key for each request without an Idempotency-Key header", () => {
@@ -28,16 +28,16 @@ describe("payment idempotency key resolution", () => {
   });
 });
 
-describe("simulated gateway response detection", () => {
-  it("accepts simulated flag or staging environment", () => {
-    assert.equal(isSimulatedGatewayResponse({ simulated: true }), true);
-    assert.equal(isSimulatedGatewayResponse({ environment: "staging" }), true);
-    assert.equal(isSimulatedGatewayResponse({ environment: "STAGING" }), true);
+describe("sandbox gateway response detection", () => {
+  it("accepts sandbox flag or staging environment", () => {
+    assert.equal(isSandboxGatewayResponse({ simulated: true }), true);
+    assert.equal(isSandboxGatewayResponse({ environment: "staging" }), true);
+    assert.equal(isSandboxGatewayResponse({ environment: "STAGING" }), true);
   });
 
   it("rejects production responses and missing responses", () => {
-    assert.equal(isSimulatedGatewayResponse({ environment: "production" }), false);
-    assert.equal(isSimulatedGatewayResponse({ simulated: false }), false);
-    assert.equal(isSimulatedGatewayResponse(null), false);
+    assert.equal(isSandboxGatewayResponse({ environment: "production" }), false);
+    assert.equal(isSandboxGatewayResponse({ simulated: false }), false);
+    assert.equal(isSandboxGatewayResponse(null), false);
   });
 });

@@ -367,6 +367,7 @@ export const schemas = {
       "pixCode",
       "confirmedAt",
       "resultUnknown",
+      "sandboxActionsEnabled",
       "message",
       "createdAt",
       "updatedAt",
@@ -386,6 +387,12 @@ export const schemas = {
         description: "True when the gateway result is unknown (for example, timeout).",
         example: false,
       },
+      sandboxActionsEnabled: {
+        type: "boolean",
+        description:
+          "True only when the pending payment has a gateway identifier and its persisted gateway response belongs to the staging sandbox environment.",
+        example: true,
+      },
       message: { type: "string", example: "Payment is pending." },
       checkout: { $ref: "#/components/schemas/PaymentCheckout" },
       createdAt: { type: "string", format: "date-time" },
@@ -401,17 +408,6 @@ export const schemas = {
     },
     description:
       "Only bookingId and method are accepted. Amount and status are controlled by the backend.",
-  },
-  SimulatePaymentRequest: {
-    type: "object",
-    required: ["action"],
-    properties: {
-      action: {
-        type: "string",
-        enum: ["confirm", "decline", "expire"],
-        description: "Desired simulated gateway action. Client status fields are not accepted.",
-      },
-    },
   },
   PaymentResponse: {
     type: "object",
@@ -462,7 +458,7 @@ export const schemas = {
             type: "string",
             example: "VALIDATION_ERROR",
             description:
-              "Machine-readable error code, such as VALIDATION_ERROR, AUTHENTICATION_REQUIRED, RESOURCE_NOT_FOUND, RESOURCE_CONFLICT, PAYMENT_SIMULATION_DISABLED, PAYMENT_GATEWAY_UNAVAILABLE, PAYMENT_GATEWAY_TIMEOUT.",
+              "Machine-readable error code, such as VALIDATION_ERROR, AUTHENTICATION_REQUIRED, RESOURCE_NOT_FOUND, RESOURCE_CONFLICT, FORBIDDEN, PAYMENT_GATEWAY_UNAVAILABLE, PAYMENT_GATEWAY_TIMEOUT.",
           },
           message: { type: "string", example: "Validation failed" },
           details: {

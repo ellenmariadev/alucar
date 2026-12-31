@@ -1,5 +1,6 @@
 import type { PaymentRecord } from "../repositories/payment.repository.js";
 import type { PaymentCheckout, PaymentDetails } from "../types/payment.js";
+import { isSandboxGatewayResponse } from "../utils/gateway-response.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -57,6 +58,10 @@ export function toPaymentDetails(record: PaymentRecord): PaymentDetails {
   const response = isRecord(record.gatewayResponse) ? record.gatewayResponse : null;
   const resultUnknown = response?.resultUnknown === true;
   const checkout = buildCheckout(record);
+  const sandboxActionsEnabled =
+    record.status === "PENDING" &&
+    Boolean(record.gatewayPaymentId) &&
+    isSandboxGatewayResponse(record.gatewayResponse);
 
   return {
     id: record.id,
@@ -69,6 +74,7 @@ export function toPaymentDetails(record: PaymentRecord): PaymentDetails {
     pixCode: record.pixCode,
     confirmedAt: record.confirmedAt ? record.confirmedAt.toISOString() : null,
     resultUnknown,
+    sandboxActionsEnabled,
     message: statusMessage(record.status, resultUnknown),
     ...(checkout ? { checkout } : {}),
     createdAt: record.createdAt.toISOString(),

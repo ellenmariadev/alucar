@@ -650,7 +650,7 @@ export const paths = {
       tags: ["Payments"],
       summary: "Create a payment for a booking",
       description:
-        "Creates a PIX payment attempt for an AWAITING_PAYMENT booking owned by the authenticated user. Amount is always read from the booking and status is controlled by the backend/gateway. An optional Idempotency-Key header (max 255 chars) identifies a checkout attempt; without it, a fresh random key is generated per request, so terminal failed/declined payments do not block future attempts. Reusing the same key replays the existing payment, and concurrent requests reuse the single PENDING payment per booking without calling the gateway twice. After a terminal declined/failed payment, a new explicit key while the booking is AWAITING_PAYMENT and unexpired creates a new attempt. Sandbox PIX codes are demonstrative and not payable. An APPROVED result confirms the booking atomically and records confirmedAt; DECLINED/FAILED leave the booking awaiting payment for a new attempt; EXPIRED expires the payment and booking; timeout/unavailability keeps the payment PENDING with resultUnknown to reconcile.",
+        "Creates a PIX payment attempt for an AWAITING_PAYMENT booking owned by the authenticated user. The amount is always read from the booking and the payment is created through the Juntos se Faz gateway; the backend persists the returned identifier, status, PIX code and sanitized response in PostgreSQL. An optional Idempotency-Key header (max 255 chars) identifies a checkout attempt; without it, a fresh random key is generated per request, so terminal failed/declined payments do not block future attempts. Reusing the same key replays the existing payment, and concurrent requests reuse the single PENDING payment per booking without calling the gateway twice. After a terminal declined/failed payment, a new explicit key while the booking is AWAITING_PAYMENT and unexpired creates a new attempt. Sandbox PIX codes are demonstrative and not payable. An APPROVED result confirms the booking atomically and records confirmedAt; DECLINED/FAILED leave the booking awaiting payment for a new attempt; EXPIRED expires the payment and booking; timeout/unavailability keeps the payment PENDING with resultUnknown and never approves locally.",
       security: bearerSecurity,
       parameters: [
         {
@@ -687,6 +687,7 @@ export const paths = {
               method: "PIX",
               status: "PENDING",
               resultUnknown: false,
+              sandboxActionsEnabled: true,
               message: "Payment is pending.",
               checkout: {
                 method: "PIX",
@@ -714,6 +715,7 @@ export const paths = {
               method: "PIX",
               status: "PENDING",
               resultUnknown: false,
+              sandboxActionsEnabled: true,
               message: "Payment is pending.",
               createdAt: "2026-12-31T12:00:10.000Z",
               updatedAt: "2026-12-31T12:00:11.000Z",
@@ -762,6 +764,7 @@ export const paths = {
               method: "PIX",
               status: "APPROVED",
               resultUnknown: false,
+              sandboxActionsEnabled: false,
               message: "Payment approved.",
               createdAt: "2026-12-31T12:00:10.000Z",
               updatedAt: "2026-12-31T12:00:11.000Z",
@@ -779,11 +782,11 @@ export const paths = {
   },
 
   "/api/v1/payments/{paymentId}/cancel": {
-    patch: {
+    post: {
       tags: ["Payments"],
       summary: "Cancel a pending payment",
       description:
-        "Cancels a PENDING payment owned by the authenticated user via the gateway cancel operation. Repeated cancellation is idempotent. APPROVED payments cannot be simply cancelled; use refund. Status changes only after gateway confirmation.",
+        "Cancels a PENDING payment owned by the authenticated user through the gateway POST /payments/:id/cancel operation. Repeated cancellation is idempotent. APPROVED payments cannot be cancelled here; use refund. The payment status changes only after the gateway confirms cancellation, and the response is persisted in PostgreSQL.",
       security: bearerSecurity,
       parameters: [
         {
@@ -806,6 +809,7 @@ export const paths = {
               method: "PIX",
               status: "CANCELLED",
               resultUnknown: false,
+              sandboxActionsEnabled: false,
               message: "Payment cancelled.",
               createdAt: "2026-12-31T12:00:10.000Z",
               updatedAt: "2026-12-31T12:06:00.000Z",
@@ -826,12 +830,12 @@ export const paths = {
     },
   },
 
-  "/api/v1/payments/{paymentId}/simulate": {
+  "/api/v1/payments/{paymentId}/approve": {
     post: {
       tags: ["Payments"],
-      summary: "Simulate a gateway payment action (development/staging only)",
+      summary: "Request sandbox approval from the gateway",
       description:
-        "Owner-only simulation endpoint enabled only when PAYMENT_SIMULATION_ENABLED=true (never allowed in production). The payment must be PENDING, have a gatewayPaymentId and have a stored gateway response indicating a simulated or staging environment. The backend calls the corresponding gateway POST /payments/:id/confirm, /decline or /expire with an empty JSON body and applies the result transactionally: confirm approves the payment, sets confirmedAt and confirms the booking; decline declines the payment and leaves the booking awaiting payment; expire expires the payment and the booking. Desired payment status from the client is not accepted. When disabled returns 403 PAYMENT_SIMULATION_DISABLED.",
+        "Owner-only sandbox action. The payment must be PENDING, have a gatewayPaymentId and have a persisted gateway response from the staging sandbox environment. The backend calls the Juntos se Faz gateway POST /payments/:id/approve, validates the returned approved status, then updates the payment to APPROVED and the booking to CONFIRMED atomically in PostgreSQL. The frontend never submits a desired payment status. Gateway failures never approve the payment locally; concurrent or repeated actions cannot approve the same payment twice.",
       security: bearerSecurity,
       parameters: [
         {
@@ -841,15 +845,6 @@ export const paths = {
           schema: { type: "string", format: "uuid" },
         },
       ],
-      requestBody: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: { $ref: "#/components/schemas/SimulatePaymentRequest" },
-            example: { action: "confirm" },
-          },
-        },
-      },
       responses: {
         "200": jsonResponse(
           "#/components/schemas/PaymentResponse",
@@ -866,12 +861,66 @@ export const paths = {
               pixCode: "SIMULATED_PIX_NOT_PAYABLE_payments_0123456789abcdef",
               confirmedAt: "2026-12-31T12:10:00.000Z",
               resultUnknown: false,
+              sandboxActionsEnabled: false,
               message: "Payment approved.",
               createdAt: "2026-12-31T12:00:10.000Z",
               updatedAt: "2026-12-31T12:10:00.000Z",
             },
           },
-          "Simulated payment action applied",
+          "Gateway approval persisted",
+        ),
+        "400": error("BadRequest"),
+        "401": error("Unauthorized"),
+        "403": error("Forbidden"),
+        "404": error("NotFound"),
+        "409": error("Conflict"),
+        "429": error("TooManyRequests"),
+        "502": error("BadGateway"),
+        "503": error("ServiceUnavailable"),
+        "504": error("GatewayTimeout"),
+        "500": error("InternalServerError"),
+      },
+    },
+  },
+
+  "/api/v1/payments/{paymentId}/decline": {
+    post: {
+      tags: ["Payments"],
+      summary: "Request sandbox decline from the gateway",
+      description:
+        "Owner-only sandbox action. The payment must be PENDING, have a gatewayPaymentId and have a persisted gateway response from the staging sandbox environment. The backend calls the Juntos se Faz gateway POST /payments/:id/decline, validates the returned declined status and persists DECLINED in PostgreSQL while leaving the booking AWAITING_PAYMENT so the customer can create a new payment attempt. Gateway failures never decline or approve the payment locally, and repeated actions are rejected after the payment reaches a terminal status.",
+      security: bearerSecurity,
+      parameters: [
+        {
+          name: "paymentId",
+          in: "path",
+          required: true,
+          schema: { type: "string", format: "uuid" },
+        },
+      ],
+      responses: {
+        "200": jsonResponse(
+          "#/components/schemas/PaymentResponse",
+          {
+            success: true,
+            data: {
+              id: "c70a90fe-735c-413f-97c0-593b99d27278",
+              bookingId: "fcdba8b5-d874-4d73-b2d9-9ebaccf3f6e8",
+              gatewayPaymentId: "payments_0123456789abcdef",
+              amount: "949.50",
+              currency: "BRL",
+              method: "PIX",
+              status: "DECLINED",
+              pixCode: "SIMULATED_PIX_NOT_PAYABLE_payments_0123456789abcdef",
+              confirmedAt: null,
+              resultUnknown: false,
+              sandboxActionsEnabled: false,
+              message: "Payment declined. You can try again while the booking is awaiting payment.",
+              createdAt: "2026-12-31T12:00:10.000Z",
+              updatedAt: "2026-12-31T12:10:00.000Z",
+            },
+          },
+          "Gateway decline persisted",
         ),
         "400": error("BadRequest"),
         "401": error("Unauthorized"),
@@ -890,9 +939,9 @@ export const paths = {
   "/api/v1/payments/{paymentId}/refund": {
     post: {
       tags: ["Payments"],
-      summary: "Refund an approved payment (gateway sandbox simulation)",
+      summary: "Refund an approved payment through the gateway sandbox",
       description:
-        "Requests refund of an APPROVED payment via the gateway sandbox refund action. Repeated refunds are idempotent. Only approved payments are eligible. In the sandbox this is a simulated operation without real financial movement; the gateway response is persisted and the status becomes REFUNDED after confirmation. Real gateway limitations are documented in the project gateway notes.",
+        "Requests refund of an APPROVED payment through the Juntos se Faz gateway sandbox POST /payments/:id/refund. Repeated refunds are idempotent. Only approved payments are eligible. In the sandbox this operation has no real financial movement; the gateway response is sanitized, persisted and the local status becomes REFUNDED only after the gateway confirms it.",
       security: bearerSecurity,
       parameters: [
         {
@@ -915,6 +964,7 @@ export const paths = {
               method: "PIX",
               status: "REFUNDED",
               resultUnknown: false,
+              sandboxActionsEnabled: false,
               message: "Payment refunded.",
               createdAt: "2026-12-31T12:00:10.000Z",
               updatedAt: "2026-12-31T12:10:00.000Z",

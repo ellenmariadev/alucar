@@ -19,14 +19,15 @@ import {
   type ReservationSearch,
 } from "@/lib/reservation-search";
 import {
+  approvePayment,
   createBooking,
   createPayment,
+  declinePayment,
   getBooking,
   getPayment,
-  simulatePayment,
 } from "@/lib/services/booking.service";
 import { getVehicleAvailability, getVehicleById } from "@/lib/services/vehicle.service";
-import type { BookingDetails, PaymentDetails, PaymentSimulationAction } from "@/lib/types/booking";
+import type { BookingDetails, PaymentAction, PaymentDetails } from "@/lib/types/booking";
 import type { Vehicle } from "@/lib/types/vehicle";
 
 const emptySearch: ReservationSearch = {
@@ -76,15 +77,15 @@ export function BookingFlow({ vehicleId }: BookingFlowProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
-  const [simulatingAction, setSimulatingAction] = useState<PaymentSimulationAction | null>(null);
+  const [pendingAction, setPendingAction] = useState<PaymentAction | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
-  const [simulationError, setSimulationError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const submissionLock = useRef(false);
   const paymentAttemptLock = useRef(false);
-  const simulationLock = useRef(false);
+  const actionLock = useRef(false);
 
   useEffect(() => {
     if (!accessToken) {
@@ -274,7 +275,7 @@ export function BookingFlow({ vehicleId }: BookingFlowProps) {
       setPayment(null);
       setPaymentStarted(false);
       setPaymentError(null);
-      setSimulationError(null);
+      setActionError(null);
     } catch (error) {
       setFormError(
         error instanceof Error ? error.message : "Unable to submit the reservation request.",
@@ -288,7 +289,7 @@ export function BookingFlow({ vehicleId }: BookingFlowProps) {
   async function continueToPayment(): Promise<void> {
     setPaymentStarted(true);
     setPaymentError(null);
-    setSimulationError(null);
+    setActionError(null);
 
     const latestPayment = booking?.payments[0];
     if (latestPayment && accessToken && !payment) {
@@ -310,7 +311,7 @@ export function BookingFlow({ vehicleId }: BookingFlowProps) {
     paymentAttemptLock.current = true;
     setIsPaying(true);
     setPaymentError(null);
-    setSimulationError(null);
+    setActionError(null);
 
     const token = accessToken;
     const currentBookingId = booking.id;
@@ -360,45 +361,39 @@ export function BookingFlow({ vehicleId }: BookingFlowProps) {
     await startPaymentAttempt();
   }
 
-  async function simulatePaymentAction(action: PaymentSimulationAction): Promise<void> {
-    if (!booking || !payment || !accessToken || simulationLock.current) {
+  async function handleSandboxAction(action: PaymentAction): Promise<void> {
+    if (!booking || !payment || !accessToken || actionLock.current) {
       return;
     }
 
-    simulationLock.current = true;
-    setSimulatingAction(action);
-    setSimulationError(null);
+    actionLock.current = true;
+    setPendingAction(action);
+    setActionError(null);
 
     const token = accessToken;
     const currentBookingId = booking.id;
     const currentPaymentId = payment.id;
 
     try {
-      const updatedPayment = await simulatePayment(currentPaymentId, action, token);
+      const updatedPayment =
+        action === "approve"
+          ? await approvePayment(currentPaymentId, token)
+          : await declinePayment(currentPaymentId, token);
       setPayment(updatedPayment);
 
-      if (action === "confirm" || action === "expire") {
-        try {
-          setBooking(await getBooking(currentBookingId, token));
-        } catch (error) {
-          setSimulationError(
-            error instanceof Error ? error.message : "Unable to refresh the booking status.",
-          );
-        }
-      } else {
-        try {
-          setBooking(await getBooking(currentBookingId, token));
-        } catch {
-          // Keep the simulated payment result when the booking refresh fails.
-        }
+      try {
+        setBooking(await getBooking(currentBookingId, token));
+      } catch (error) {
+        setActionError(
+          error instanceof Error ? error.message : "Unable to refresh the booking status.",
+        );
       }
     } catch (error) {
-      setSimulationError(
-        error instanceof Error ? error.message : "Unable to simulate the payment action.",
-      );
+      const label = action === "approve" ? "approve" : "decline";
+      setActionError(error instanceof Error ? error.message : `Unable to ${label} the payment.`);
     } finally {
-      simulationLock.current = false;
-      setSimulatingAction(null);
+      actionLock.current = false;
+      setPendingAction(null);
     }
   }
 
@@ -408,7 +403,7 @@ export function BookingFlow({ vehicleId }: BookingFlowProps) {
     setPayment(null);
     setPaymentStarted(false);
     setPaymentError(null);
-    setSimulationError(null);
+    setActionError(null);
     setFormError(null);
 
     if (vehicle) {
@@ -511,9 +506,9 @@ export function BookingFlow({ vehicleId }: BookingFlowProps) {
                   error={paymentError}
                   onCreatePayment={startPaymentAttempt}
                   onRetryPayment={retryPayment}
-                  onSimulate={simulatePaymentAction}
-                  simulatingAction={simulatingAction}
-                  simulationError={simulationError}
+                  onSandboxAction={handleSandboxAction}
+                  pendingAction={pendingAction}
+                  actionError={actionError}
                 />
               ) : null}
             </div>

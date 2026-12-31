@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createBookingSchema } from "../../src/validators/booking.validator.js";
-import { simulatePaymentSchema } from "../../src/validators/payment.validator.js";
+import { createPaymentSchema } from "../../src/validators/payment.validator.js";
 
 const validBooking = {
   vehicleId: "10000000-0000-4000-8000-000000000001",
@@ -12,7 +12,7 @@ const validBooking = {
   returnTime: "18:00",
 };
 
-describe("booking and simulation validators", () => {
+describe("booking and payment validators", () => {
   it("trims pickup location and accepts valid HH:mm times", () => {
     const parsed = createBookingSchema.parse(validBooking);
     assert.equal(parsed.pickupLocation, "São Paulo");
@@ -43,12 +43,21 @@ describe("booking and simulation validators", () => {
     assert.equal(longLocation.success, false);
   });
 
-  it("accepts only supported simulation actions and rejects arbitrary statuses", () => {
-    for (const action of ["confirm", "decline", "expire"]) {
-      assert.equal(simulatePaymentSchema.safeParse({ action }).success, true);
-    }
+  it("strips client-controlled payment status and rejects unsupported methods", () => {
+    const validPayment = {
+      bookingId: "20000000-0000-4000-8000-000000000001",
+      method: "PIX",
+    };
 
-    assert.equal(simulatePaymentSchema.safeParse({ action: "approved" }).success, false);
-    assert.equal(simulatePaymentSchema.safeParse({ status: "APPROVED" }).success, false);
+    assert.equal(createPaymentSchema.safeParse(validPayment).success, true);
+    assert.equal(
+      createPaymentSchema.safeParse({ ...validPayment, status: "APPROVED" }).success,
+      true,
+    );
+    assert.equal(
+      createPaymentSchema.parse({ ...validPayment, status: "APPROVED" }).status,
+      undefined,
+    );
+    assert.equal(createPaymentSchema.safeParse({ ...validPayment, method: "CARD" }).success, false);
   });
 });

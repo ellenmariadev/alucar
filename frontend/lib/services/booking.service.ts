@@ -8,7 +8,6 @@ import type {
   BookingSummary,
   CreateBookingInput,
   PaymentDetails,
-  PaymentSimulationAction,
 } from "@/lib/types/booking";
 
 interface ApiErrorBody {
@@ -186,18 +185,20 @@ export function getPayment(
   );
 }
 
-export function simulatePayment(
-  paymentId: string,
-  action: PaymentSimulationAction,
-  accessToken: string,
-): Promise<PaymentDetails> {
+export function approvePayment(paymentId: string, accessToken: string): Promise<PaymentDetails> {
   return request<PaymentDetails>(
-    `/payments/${encodeURIComponent(paymentId)}/simulate`,
+    `/payments/${encodeURIComponent(paymentId)}/approve`,
     accessToken,
-    "Unable to simulate the payment action.",
-    {
-      method: "POST",
-      body: JSON.stringify({ action }),
-    },
+    "Unable to approve the sandbox payment.",
+    { method: "POST" },
+  );
+}
+
+export function declinePayment(paymentId: string, accessToken: string): Promise<PaymentDetails> {
+  return request<PaymentDetails>(
+    `/payments/${encodeURIComponent(paymentId)}/decline`,
+    accessToken,
+    "Unable to decline the sandbox payment.",
+    { method: "POST" },
   );
 }

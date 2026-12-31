@@ -185,8 +185,7 @@ export async function cancelBooking(userId: string, bookingId: string): Promise<
             payment.gatewayResponse,
             "local_cancellation",
             {
-              simulated: true,
-              localSimulation: true,
+              gatewayNotContacted: true,
               reason: "Payment had no gateway identifier",
             },
           );
