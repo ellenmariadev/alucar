@@ -37,10 +37,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(function Input(
       {label ? (
         <label
           htmlFor={inputId}
-          className={cn(
-            "text-small font-medium text-foreground",
-            disabled && "text-disabled-foreground",
-          )}
+          className={cn("text-small font-medium text-white", disabled && "text-disabled-white")}
         >
           {label}
         </label>
@@ -63,10 +60,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(function Input(
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={cn(
-            "h-input w-full min-w-0 rounded-lg border border-input bg-surface px-4 text-body text-foreground transition-colors outline-none placeholder:text-muted",
-            "focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+            "h-input w-full min-w-0 rounded-lg border border-input bg-transparent px-4 text-body text-white transition-colors outline-none placeholder:text-white/60",
+            "focus-visible:border-primary",
             "disabled:cursor-not-allowed disabled:border-input disabled:bg-disabled disabled:text-disabled-foreground disabled:opacity-100",
-            "aria-invalid:border-error aria-invalid:ring-2 aria-invalid:ring-error/40 aria-invalid:focus-visible:ring-error",
+            "aria-invalid:border-error",
             leftIcon && "pl-input-icon",
             rightIcon && "pr-input-icon",
             className,
