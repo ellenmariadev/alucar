@@ -28,7 +28,7 @@ export function HeroSection() {
 
       <Header />
 
-      <div className="relative z-10 mx-auto mt-auto w-full max-w-[2400px] px-6 pb-8 pt-32 sm:px-8 sm:pb-10 lg:px-12 lg:pb-12 xl:px-16">
+      <div className="relative z-10 mx-auto mt-auto w-full max-w-[1500px] px-6 pb-8 pt-32 sm:px-8 sm:pb-10 lg:px-12 lg:pb-12 xl:px-16">
         <h1 id="hero-title" className="max-w-3xl text-title font-medium text-white">
           The largest luxury cars rental marketplace
         </h1>

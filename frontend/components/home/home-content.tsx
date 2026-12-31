@@ -1,5 +1,6 @@
 import { FleetSection } from "@/components/home/fleet-section";
 import { HeroSection } from "@/components/home/hero-section";
+import { VehicleCatalog } from "@/components/home/vehicle-catalog";
 import { Footer } from "@/components/shared/footer";
 
 export function HomeContent() {
@@ -8,11 +9,7 @@ export function HomeContent() {
       <main className="flex flex-1 flex-col">
         <HeroSection />
         <FleetSection />
-        <section
-          id="catalog"
-          className="min-h-[45vh] flex-1 scroll-mt-24"
-          aria-label="Vehicle catalog"
-        />
+        <VehicleCatalog />
       </main>
       <Footer />
     </div>

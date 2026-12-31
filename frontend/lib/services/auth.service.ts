@@ -1,3 +1,4 @@
+import { API_V1_URL } from "@/lib/config/api";
 import type {
   ApiErrorDetail,
   AuthUser,
@@ -5,11 +6,6 @@ import type {
   LoginResult,
   RegisterInput,
 } from "@/lib/types/auth";
-
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3333").replace(
-  /\/+$/,
-  "",
-);
 
 interface ApiErrorBody {
   code: string;
@@ -35,7 +31,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
 
   try {
-    response = await fetch(`${API_BASE_URL}/api/v1${path}`, {
+    response = await fetch(`${API_V1_URL}${path}`, {
       ...init,
       cache: "no-store",
       headers: {
