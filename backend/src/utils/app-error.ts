@@ -11,6 +11,7 @@ export type ErrorCode =
   | "RATE_LIMIT_EXCEEDED"
   | "CORS_ORIGIN_NOT_ALLOWED"
   | "DATABASE_UNAVAILABLE"
+  | "INVALID_STATUS_TRANSITION"
   | "INTERNAL_SERVER_ERROR";
 
 export interface ErrorDetail {

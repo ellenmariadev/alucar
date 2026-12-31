@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { paginationQuerySchema, uuidSchema } from "./common.validator.js";
 
-export const bookingStatusSchema = z.enum(["pending", "confirmed", "cancelled", "completed"]);
+export const bookingStatusSchema = z.enum([
+  "PROCESSING",
+  "AWAITING_PAYMENT",
+  "CONFIRMED",
+  "EXPIRED",
+  "CANCELLED",
+]);
 
 export const createBookingSchema = z
   .object({
