@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Brand } from "@/components/shared/brand";
 import { cn } from "@/lib/utils";
@@ -44,8 +45,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
   }, [activeSlide]);
 
   return (
-    <div className="min-h-screen bg-black p-2.5">
-      <main className="relative isolate flex min-h-[calc(100vh_-_1.25rem)] flex-col overflow-hidden rounded-xl bg-black lg:grid lg:grid-cols-2">
+    <div className="min-h-svh bg-black sm:p-2.5">
+      <main className="relative isolate flex min-h-svh flex-col overflow-hidden bg-black sm:min-h-[calc(100svh-1.25rem)] sm:rounded-xl lg:grid lg:grid-cols-2">
         <div className="absolute inset-0 -z-20">
           <Image
             src="/images/auth-bg.png"
@@ -58,8 +59,15 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
         <div className="absolute inset-0 -z-10 bg-black/50" aria-hidden="true" />
 
-        <div className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6 lg:justify-start lg:px-10 xl:px-16">
-          <section className="flex min-h-[633px] w-full max-w-[461px] flex-col rounded-lg bg-surface/50 p-6 shadow-[0px_5px_24px_rgba(17,17,17,0.2)] backdrop-blur-[13.5914px] sm:p-12">
+        <div className="flex flex-1 items-center justify-center px-4 py-6 sm:px-6 sm:py-8 lg:justify-start lg:px-10 xl:px-16">
+          <section className="flex w-full max-w-[461px] flex-col rounded-xl bg-surface/50 p-5 shadow-[0px_5px_24px_rgba(17,17,17,0.2)] backdrop-blur-[13.5914px] sm:p-8 lg:min-h-[633px] lg:rounded-lg lg:p-12">
+            <Link
+              href="/"
+              aria-label="ALUCAR home"
+              className="mb-6 self-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:mb-8 lg:hidden"
+            >
+              <Brand />
+            </Link>
             {children}
           </section>
         </div>

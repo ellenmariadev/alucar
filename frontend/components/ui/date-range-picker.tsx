@@ -30,23 +30,23 @@ export function DateRangePicker({ value, onChange, className }: DateRangePickerP
           type="button"
           aria-label="Select pickup and return dates"
           className={cn(
-            "grid min-h-16 grid-cols-2 gap-3 rounded-lg border border-white-20 bg-black/20 px-4 py-3 text-left transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+            "grid h-12 w-full min-w-0 grid-cols-2 gap-2 rounded-lg border border-white-20 bg-black/20 px-3 py-1.5 text-left transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-14 sm:gap-3 sm:px-4 sm:py-2.5",
             className,
           )}
         >
-          <span>
+          <span className="min-w-0">
             <span className="block text-[0.625rem] font-medium uppercase tracking-wide text-neutral">
               Pickup
             </span>
-            <span className="mt-1 block text-caption text-white">
+            <span className="mt-1 block truncate text-caption text-white">
               {value?.from ? dateFormatter.format(value.from) : "Select"}
             </span>
           </span>
-          <span className="border-l border-white-20 pl-3 text-right">
+          <span className="min-w-0 border-l border-white-20 pl-2 text-right sm:pl-3">
             <span className="block text-[0.625rem] font-medium uppercase tracking-wide text-neutral">
               Return
             </span>
-            <span className="mt-1 block text-caption text-white">
+            <span className="mt-1 block truncate text-caption text-white">
               {value?.to ? dateFormatter.format(value.to) : "Select"}
             </span>
           </span>

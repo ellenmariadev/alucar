@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
@@ -123,16 +124,22 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
   if (!isLogin && isSuccess) {
     return (
-      <div className="text-center">
-        <h1 className="text-h3">Account created</h1>
-        <p className="mt-2 text-body text-muted-foreground">
-          Your account is ready. Sign in to continue.
+      <div
+        className="flex flex-col items-start py-2 sm:py-4 lg:flex-1 lg:justify-center"
+        role="status"
+      >
+        <span className="flex size-12 items-center justify-center rounded-full bg-primary/15 text-primary">
+          <CircleCheck className="size-icon-lg" aria-hidden="true" />
+        </span>
+        <h1 className="mt-5 text-h4 font-bold">Account created</h1>
+        <p className="mt-2 text-small text-muted-foreground">
+          Your account is ready. Sign in to start booking.
         </p>
         <Link
           href={`/login${returnToQuery}`}
-          className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-8 w-full")}
+          className={cn(buttonVariants({ variant: "primary", size: "md" }), "mt-6 w-full")}
         >
-          Back to login
+          Continue to login
         </Link>
       </div>
     );
@@ -147,7 +154,11 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           : "Create an account to get started."}
       </p>
 
-      <form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+      <form
+        className="mt-6 flex flex-col gap-3 sm:mt-8 sm:gap-4"
+        onSubmit={handleSubmit}
+        noValidate
+      >
         {formError ? (
           <div
             role="alert"
@@ -221,7 +232,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         </Button>
       </form>
 
-      <div className="mb-8 mt-auto flex items-center gap-4 pt-8" aria-hidden="true">
+      <div className="mt-6 flex items-center gap-4 lg:mb-8 lg:mt-auto lg:pt-8" aria-hidden="true">
         <span className="h-px flex-1 bg-white-20" />
         <span className="text-small text-foreground">
           {isLogin ? "or" : "Already have an account?"}

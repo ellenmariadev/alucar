@@ -109,7 +109,7 @@ export function VehicleCatalog() {
   return (
     <section
       id="catalog"
-      className="min-h-[45vh] flex-1 scroll-mt-24 px-6 pb-20 sm:px-8 sm:pb-24 lg:px-12 lg:pb-32 xl:px-16"
+      className="min-h-[45vh] flex-1 scroll-mt-24 px-4 pb-16 sm:px-8 sm:pb-24 lg:px-12 lg:pb-32 xl:px-16"
       aria-labelledby="catalog-title"
     >
       <div className="mx-auto w-full max-w-[1500px]">

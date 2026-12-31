@@ -45,7 +45,7 @@ export function TimePicker({ label, value, onChange }: TimePickerProps) {
           <button
             id={id}
             type="button"
-            className="flex h-16 w-full items-center justify-between rounded-lg border border-white-20 bg-black/20 px-4 text-left text-caption text-white transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="flex h-12 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-white-20 bg-black/20 px-3 text-left text-caption text-white transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-14 sm:px-4"
           >
             {formatTime(value)}
             <ChevronDown className="size-icon-sm text-neutral" aria-hidden="true" />

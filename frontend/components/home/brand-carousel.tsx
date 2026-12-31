@@ -9,7 +9,7 @@ const brandImage = {
 export function BrandCarousel() {
   return (
     <section
-      className="group/brands relative z-10 shrink-0 overflow-hidden py-3 sm:py-4 lg:py-5"
+      className="brand-carousel group/brands relative z-10 shrink-0 overflow-hidden py-4 sm:py-5 lg:py-6"
       aria-label="Available luxury car brands"
     >
       <div className="flex w-max animate-brand-scroll will-change-transform group-hover/brands:[animation-play-state:paused] motion-reduce:animate-none">

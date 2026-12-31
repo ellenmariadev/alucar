@@ -66,7 +66,7 @@ const socialLinks = [
 
 export function Footer() {
   return (
-    <footer id="contact" className="scroll-mt-24 bg-black px-6 py-8 sm:px-8 lg:px-12 xl:px-16">
+    <footer id="contact" className="scroll-mt-24 bg-black px-4 py-8 sm:px-8 lg:px-12 xl:px-16">
       <div className="mx-auto flex w-full max-w-[2400px] flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <nav aria-label="Legal information">

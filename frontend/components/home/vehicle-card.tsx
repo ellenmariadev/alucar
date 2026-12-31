@@ -27,7 +27,7 @@ export function VehicleCard({ vehicle }: VehicleCardProps) {
         <Link
           href={`/booking/${vehicle.id}`}
           aria-label={`Select ${vehicle.brand} ${vehicle.model}`}
-          className="absolute inset-x-3 bottom-3 flex h-11 items-center justify-center gap-2 rounded-full bg-primary text-caption font-bold text-primary-foreground transition-all hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:translate-y-2 lg:opacity-0 lg:group-focus-within:translate-y-0 lg:group-focus-within:opacity-100 lg:group-hover:translate-y-0 lg:group-hover:opacity-100"
+          className="absolute inset-x-3 bottom-3 flex h-11 translate-y-0 items-center justify-center gap-2 rounded-full bg-primary text-caption font-bold text-primary-foreground opacity-100 transition-all hover:bg-primary-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary pointer-fine:translate-y-2 pointer-fine:opacity-0 pointer-fine:group-focus-within:translate-y-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:translate-y-0 pointer-fine:group-hover:opacity-100"
         >
           Select Car
           <ArrowRight className="size-icon-sm" aria-hidden="true" />

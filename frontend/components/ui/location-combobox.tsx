@@ -47,9 +47,9 @@ export function LocationCombobox({ locations, isLoading, value, onChange }: Loca
             role="combobox"
             aria-controls={listboxId}
             aria-expanded={isOpen}
-            className="flex h-16 w-full items-center justify-between rounded-lg border border-white-20 bg-black/20 px-4 text-left text-caption transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="flex h-12 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-white-20 bg-black/20 px-3 text-left text-caption transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-14 sm:px-4"
           >
-            <span className={value ? "text-white" : "text-neutral"}>
+            <span className={cn("min-w-0 flex-1 truncate", value ? "text-white" : "text-neutral")}>
               {value || "Select a city"}
             </span>
             <ChevronsUpDown className="size-icon-sm shrink-0 text-neutral" aria-hidden="true" />

@@ -207,6 +207,11 @@
 }
 
 @layer components {
+  .brand-carousel {
+    -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+    mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  }
+
   .glass-panel {
     border: 1px solid rgb(255 255 255 / 0.12);
     background:

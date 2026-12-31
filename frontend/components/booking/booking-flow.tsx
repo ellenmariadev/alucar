@@ -470,11 +470,6 @@ export function BookingFlow({ vehicleId }: BookingFlowProps) {
       <BookingHeader vehicle={vehicle} />
 
       <main className="relative isolate flex-1 overflow-hidden px-6 pb-20 sm:px-8 lg:px-12 xl:px-16">
-        <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-          <div className="absolute -top-32 left-[-10%] size-[30rem] rounded-full bg-primary/10 blur-[120px]" />
-          <div className="absolute right-[-8%] top-1/3 size-[26rem] rounded-full bg-info/10 blur-[120px]" />
-          <div className="absolute bottom-[-12rem] left-1/3 size-[24rem] rounded-full bg-accent/5 blur-[120px]" />
-        </div>
         <div className="relative mx-auto w-full max-w-[1500px]">
           <div className="glass-panel mt-8 rounded-2xl px-4 py-5 sm:px-8">
             <BookingStepper currentStep={currentStep} />

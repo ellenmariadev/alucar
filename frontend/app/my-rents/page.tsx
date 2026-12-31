@@ -378,10 +378,6 @@ function MyRentsContent() {
       </section>
 
       <main className="relative isolate mx-auto w-full max-w-[1500px] flex-1 overflow-hidden px-6 py-10 sm:px-8 lg:px-12 xl:px-16">
-        <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-          <div className="absolute -top-28 left-[-8%] size-[26rem] rounded-full bg-primary/10 blur-[120px]" />
-          <div className="absolute right-[-10%] top-1/3 size-[24rem] rounded-full bg-info/10 blur-[120px]" />
-        </div>
         {isLoading && !hasBookings ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="size-icon-lg animate-spin text-primary" aria-hidden="true" />

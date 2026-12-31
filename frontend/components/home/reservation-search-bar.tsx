@@ -144,11 +144,11 @@ export function ReservationSearchBar({ isLoading, onSearch, onReset }: Reservati
     <form
       aria-label="Reservation details"
       autoComplete="off"
-      className="rounded-3xl border border-white/5 bg-surface/60 p-4 sm:p-6"
+      className="rounded-2xl border border-white/5 bg-surface/60 p-3 sm:rounded-3xl sm:p-6"
       onSubmit={handleSubmit}
     >
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_1.2fr] max-w-full">
-        <div>
+      <div className="grid w-full max-w-full grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
+        <div className="col-span-2 min-w-0 xl:col-span-1">
           <span className="mb-2 block text-[0.625rem] font-medium uppercase tracking-wider text-neutral">
             Dates
           </span>
@@ -173,15 +173,17 @@ export function ReservationSearchBar({ isLoading, onSearch, onReset }: Reservati
           value={search.returnTime}
           onChange={(returnTime) => updateSearch({ returnTime })}
         />
-        <LocationCombobox
-          locations={locations}
-          isLoading={isLocationsLoading}
-          value={search.pickupLocation}
-          onChange={(pickupLocation) => updateSearch({ pickupLocation })}
-        />
+        <div className="col-span-2 min-w-0 xl:col-span-1">
+          <LocationCombobox
+            locations={locations}
+            isLoading={isLocationsLoading}
+            value={search.pickupLocation}
+            onChange={(pickupLocation) => updateSearch({ pickupLocation })}
+          />
+        </div>
       </div>
 
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-4 flex flex-col gap-3 sm:mt-5 sm:flex-row">
         <Button
           type="submit"
           size="lg"

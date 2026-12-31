@@ -7,7 +7,10 @@ import { cn } from "@/lib/utils";
 
 export function HeroSection() {
   return (
-    <section className="relative flex h-svh flex-col overflow-hidden" aria-labelledby="hero-title">
+    <section
+      className="relative flex min-h-svh flex-col overflow-hidden"
+      aria-labelledby="hero-title"
+    >
       <Image
         src="/images/home-bg.png"
         alt="Black luxury car parked on a city street"
@@ -28,18 +31,21 @@ export function HeroSection() {
 
       <Header />
 
-      <div className="relative z-10 mx-auto mt-auto w-full max-w-[1500px] px-6 pb-8 pt-32 sm:px-8 sm:pb-10 lg:px-12 lg:pb-12 xl:px-16">
-        <h1 id="hero-title" className="max-w-3xl text-title font-medium text-white">
+      <div className="relative z-10 mx-auto mt-auto w-full max-w-[1500px] px-4 pb-6 pt-28 sm:px-8 sm:pb-10 sm:pt-32 lg:px-12 lg:pb-12 xl:px-16">
+        <h1
+          id="hero-title"
+          className="max-w-3xl text-[2rem] font-medium leading-[1.08] text-white sm:text-[2.75rem] lg:text-title"
+        >
           The largest luxury cars rental marketplace
         </h1>
-        <p className="mt-4 max-w-xl text-small text-white sm:text-body">
+        <p className="mt-3 max-w-xl text-small text-white sm:mt-4 sm:text-body">
           Access the best of luxury cars without a heavy price tag.
         </p>
         <Link
           href="#catalog"
           className={cn(
             buttonVariants({ variant: "primary", size: "md" }),
-            "mt-8 h-12 w-full max-w-72 font-bold uppercase sm:w-72",
+            "mt-6 h-12 w-full max-w-72 font-bold uppercase sm:mt-8 sm:w-72",
           )}
         >
           Reserve now

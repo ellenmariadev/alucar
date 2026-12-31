@@ -19,7 +19,7 @@ export function Header() {
 
   return (
     <header className="absolute inset-x-0 top-0 z-20">
-      <div className="relative mx-auto flex h-24 w-full max-w-[1500px] items-center justify-between px-6 sm:px-8 lg:h-28 lg:px-12 xl:px-16">
+      <div className="relative mx-auto flex h-20 w-full max-w-[1500px] items-center justify-between px-4 sm:h-24 sm:px-8 lg:h-28 lg:px-12 xl:px-16">
         <Link
           href="/"
           aria-label="ALUCAR home"
