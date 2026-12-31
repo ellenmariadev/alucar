@@ -1,10 +1,48 @@
-import "dotenv/config";
 import { createApp } from "./app.js";
+import { env } from "./config/env.js";
+import { connectDatabase, disconnectDatabase } from "./config/prisma.js";
 
-const app = createApp();
-const port = Number(process.env.PORT ?? 3333);
-const nodeEnv = process.env.NODE_ENV ?? "development";
+async function startServer(): Promise<void> {
+  try {
+    await connectDatabase();
+    console.log("Database connected");
+  } catch (error) {
+    console.error("Failed to connect to database:", error);
+    await disconnectDatabase().catch(() => undefined);
+    process.exit(1);
+  }
 
-app.listen(port, () => {
-  console.log(`Server running on http://localhost:${port} (${nodeEnv})`);
-});
+  const app = createApp();
+  const server = app.listen(env.PORT, () => {
+    console.log(`Server running on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+  });
+
+  let shuttingDown = false;
+
+  const shutdown = (signal: NodeJS.Signals): void => {
+    if (shuttingDown) {
+      return;
+    }
+    shuttingDown = true;
+    console.log(`Received ${signal}. Shutting down...`);
+
+    server.close((error) => {
+      if (error) {
+        console.error("Error closing HTTP server:", error);
+      }
+
+      void disconnectDatabase()
+        .catch((disconnectError: unknown) => {
+          console.error("Error disconnecting from database:", disconnectError);
+        })
+        .finally(() => {
+          process.exit(error ? 1 : 0);
+        });
+    });
+  };
+
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+}
+
+void startServer();
