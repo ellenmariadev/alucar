@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { paginationQuerySchema, uuidSchema } from "./common.validator.js";
+import { dateOnlySchema, paginationQuerySchema, uuidSchema } from "./common.validator.js";
+import { calculateRentalDays, todayUtcDateOnly } from "../utils/dates.js";
 
 export const bookingStatusSchema = z.enum([
   "PROCESSING",
@@ -9,27 +10,56 @@ export const bookingStatusSchema = z.enum([
   "CANCELLED",
 ]);
 
+export const MIN_BOOKING_DAYS = 1;
+export const MAX_BOOKING_DAYS = 90;
+
 export const createBookingSchema = z
   .object({
     vehicleId: uuidSchema,
-    startDate: z.coerce.date({ error: "Invalid start date" }),
-    endDate: z.coerce.date({ error: "Invalid end date" }),
+    startDate: dateOnlySchema,
+    endDate: dateOnlySchema,
   })
-  .refine((data) => data.endDate > data.startDate, {
-    message: "End date must be after start date",
-    path: ["endDate"],
-  })
-  .refine((data) => data.startDate >= new Date(new Date().toDateString()), {
-    message: "Start date cannot be in the past",
-    path: ["startDate"],
+  .superRefine((data, ctx) => {
+    if (data.startDate < todayUtcDateOnly()) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Start date cannot be in the past",
+        path: ["startDate"],
+      });
+    }
+
+    if (data.endDate <= data.startDate) {
+      ctx.addIssue({
+        code: "custom",
+        message: "End date must be after start date",
+        path: ["endDate"],
+      });
+      return;
+    }
+
+    const totalDays = calculateRentalDays(data.startDate, data.endDate);
+    if (totalDays < MIN_BOOKING_DAYS) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Booking must be at least ${MIN_BOOKING_DAYS} day long`,
+        path: ["endDate"],
+      });
+    }
+
+    if (totalDays > MAX_BOOKING_DAYS) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Booking cannot exceed ${MAX_BOOKING_DAYS} days`,
+        path: ["endDate"],
+      });
+    }
   });
 
 export const bookingFiltersQuerySchema = paginationQuerySchema
   .extend({
     status: bookingStatusSchema.optional(),
-    vehicleId: uuidSchema.optional(),
-    from: z.coerce.date().optional(),
-    to: z.coerce.date().optional(),
+    from: dateOnlySchema.optional(),
+    to: dateOnlySchema.optional(),
   })
   .refine((data) => !data.from || !data.to || data.to >= data.from, {
     message: "End filter date must be after start filter date",
@@ -37,8 +67,9 @@ export const bookingFiltersQuerySchema = paginationQuerySchema
   });
 
 export const bookingParamSchema = z.object({
-  id: uuidSchema,
+  bookingId: uuidSchema,
 });
 
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 export type BookingFiltersQuery = z.infer<typeof bookingFiltersQuerySchema>;
+export type BookingParams = z.infer<typeof bookingParamSchema>;

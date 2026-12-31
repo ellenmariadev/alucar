@@ -6,16 +6,9 @@ import {
   findPublicUserById,
   findUserByEmail,
 } from "../repositories/user.repository.js";
-import type { AuthenticatedUser, UserPublicData } from "../types/auth.js";
+import type { AuthenticatedUser, LoginResult, UserPublicData } from "../types/auth.js";
 import type { LoginInput, RegisterInput } from "../validators/auth.validator.js";
 import { generateAccessToken } from "./jwt.service.js";
-
-export interface LoginResult {
-  accessToken: string;
-  tokenType: "Bearer";
-  expiresIn: number;
-  user: UserPublicData;
-}
 
 export async function registerUser(input: RegisterInput): Promise<UserPublicData> {
   const existingUser = await findUserByEmail(input.email);

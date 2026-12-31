@@ -88,3 +88,5 @@ export function findPublicVehicleById(id: string) {
     select: vehiclePublicSelect,
   });
 }
+
+export type VehicleRecord = Awaited<ReturnType<typeof findManyVehicles>>[0][number];

@@ -93,6 +93,21 @@ export const env = Object.freeze({
   JWT_SECRET: jwtSecret,
   JWT_EXPIRES_IN: jwtExpiresIn,
   JWT_EXPIRES_IN_SECONDS: parseDurationSeconds("JWT_EXPIRES_IN", jwtExpiresIn),
+  BOOKING_PROCESSING_DELAY_MS: parsePositiveInt(
+    "BOOKING_PROCESSING_DELAY_MS",
+    process.env.BOOKING_PROCESSING_DELAY_MS,
+    15_000,
+  ),
+  BOOKING_PAYMENT_TIMEOUT_MS: parsePositiveInt(
+    "BOOKING_PAYMENT_TIMEOUT_MS",
+    process.env.BOOKING_PAYMENT_TIMEOUT_MS,
+    15 * 60 * 1000,
+  ),
+  BOOKING_EXPIRATION_INTERVAL_MS: parsePositiveInt(
+    "BOOKING_EXPIRATION_INTERVAL_MS",
+    process.env.BOOKING_EXPIRATION_INTERVAL_MS,
+    60_000,
+  ),
   PAYMENT_GATEWAY_URL: process.env.PAYMENT_GATEWAY_URL?.trim() || undefined,
   PAYMENT_GATEWAY_API_KEY: process.env.PAYMENT_GATEWAY_API_KEY?.trim() || undefined,
   PAYMENT_GATEWAY_WEBHOOK_SECRET: process.env.PAYMENT_GATEWAY_WEBHOOK_SECRET?.trim() || undefined,

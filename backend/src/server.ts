@@ -1,6 +1,7 @@
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { connectDatabase, disconnectDatabase } from "./config/prisma.js";
+import { startBookingExpirationJob } from "./jobs/booking-expiration.job.js";
 
 async function startServer(): Promise<void> {
   try {
@@ -12,6 +13,7 @@ async function startServer(): Promise<void> {
     process.exit(1);
   }
 
+  const stopExpirationJob = startBookingExpirationJob();
   const app = createApp();
   const server = app.listen(env.PORT, () => {
     console.log(`Server running on http://localhost:${env.PORT} (${env.NODE_ENV})`);
@@ -24,6 +26,7 @@ async function startServer(): Promise<void> {
       return;
     }
     shuttingDown = true;
+    stopExpirationJob();
     console.log(`Received ${signal}. Shutting down...`);
 
     server.close((error) => {

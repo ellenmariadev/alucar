@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paginationQuerySchema, uuidSchema } from "./common.validator.js";
+import { dateOnlySchema, paginationQuerySchema, uuidSchema } from "./common.validator.js";
 
 const currentYear = new Date().getFullYear();
 
@@ -36,23 +36,6 @@ export const vehicleFiltersQuerySchema = paginationQuerySchema
     message: "Maximum price must be greater than or equal to minimum price",
     path: ["maxPrice"],
   });
-
-function isValidDateOnly(value: string): boolean {
-  const [year, month, day] = value.split("-").map(Number);
-  if (year === undefined || month === undefined || day === undefined) {
-    return false;
-  }
-
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
-  );
-}
-
-const dateOnlySchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must use YYYY-MM-DD format")
-  .refine(isValidDateOnly, "Invalid date");
 
 export const vehicleAvailabilityQuerySchema = z
   .object({

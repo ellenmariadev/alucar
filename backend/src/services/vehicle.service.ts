@@ -1,69 +1,20 @@
+import { toPublicVehicle } from "../mappers/vehicle.mapper.js";
 import { findManyVehicles, findPublicVehicleById } from "../repositories/vehicle.repository.js";
 import type { VehicleListFilters } from "../repositories/vehicle.repository.js";
+import type { PaginatedResult } from "../types/pagination.js";
+import type { AvailabilityResult, PublicVehicle } from "../types/vehicle.js";
 import { notFound } from "../utils/app-error.js";
+import { buildPaginationMeta } from "../utils/pagination.js";
 import { hasConflictingBooking } from "./vehicle-availability.service.js";
-
-export interface PublicVehicle {
-  id: string;
-  brand: string;
-  model: string;
-  year: number;
-  dailyRate: string;
-  description: string;
-  imageUrl: string;
-  location: string;
-}
-
-export interface PaginationMeta {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
-export interface AvailabilityResult {
-  vehicleId: string;
-  available: boolean;
-  startDate: string;
-  endDate: string;
-  message?: string;
-}
-
-function serializeVehicle(vehicle: {
-  id: string;
-  brand: string;
-  model: string;
-  year: number;
-  dailyRate: { toString(): string };
-  description: string;
-  imageUrl: string;
-  location: string;
-}): PublicVehicle {
-  return {
-    id: vehicle.id,
-    brand: vehicle.brand,
-    model: vehicle.model,
-    year: vehicle.year,
-    dailyRate: vehicle.dailyRate.toString(),
-    description: vehicle.description,
-    imageUrl: vehicle.imageUrl,
-    location: vehicle.location,
-  };
-}
 
 export async function listVehicles(
   filters: VehicleListFilters,
-): Promise<{ items: PublicVehicle[]; meta: PaginationMeta }> {
+): Promise<PaginatedResult<PublicVehicle>> {
   const [vehicles, total] = await findManyVehicles(filters);
 
   return {
-    items: vehicles.map(serializeVehicle),
-    meta: {
-      page: filters.page,
-      limit: filters.limit,
-      total,
-      totalPages: Math.ceil(total / filters.limit),
-    },
+    items: vehicles.map(toPublicVehicle),
+    meta: buildPaginationMeta(filters.page, filters.limit, total),
   };
 }
 
