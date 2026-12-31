@@ -1,6 +1,10 @@
 import type { Request, Response } from "express";
 import type { ValidatedRequest } from "../middlewares/validate.js";
-import { getVehicleAvailability, listVehicles } from "../services/vehicle.service.js";
+import {
+  getVehicleAvailability,
+  getVehicleById,
+  listVehicles,
+} from "../services/vehicle.service.js";
 import type {
   VehicleAvailabilityParams,
   VehicleAvailabilityQuery,
@@ -15,6 +19,17 @@ export async function list(req: Request, res: Response): Promise<void> {
     success: true,
     data: result.items,
     meta: result.meta,
+  });
+}
+
+export async function detail(req: Request, res: Response): Promise<void> {
+  const { params } = (req as ValidatedRequest<unknown, VehicleAvailabilityParams>).validated;
+
+  const vehicle = await getVehicleById((params as VehicleAvailabilityParams).vehicleId);
+
+  res.status(200).json({
+    success: true,
+    data: vehicle,
   });
 }
 

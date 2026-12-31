@@ -4,6 +4,7 @@ import type { Express } from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import { env } from "./config/env.js";
+import { setupSwagger } from "./docs/swagger.config.js";
 import { errorHandler } from "./middlewares/error-handler.js";
 import { notFoundHandler } from "./middlewares/not-found.js";
 import { routes } from "./routes/index.js";
@@ -13,6 +14,7 @@ export function createApp(): Express {
   const app = express();
 
   app.disable("x-powered-by");
+  setupSwagger(app);
   app.set("trust proxy", env.NODE_ENV === "production" ? 1 : false);
 
   app.use(helmet());

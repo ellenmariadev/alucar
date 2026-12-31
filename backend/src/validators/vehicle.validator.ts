@@ -47,13 +47,11 @@ export const vehicleAvailabilityQuerySchema = z
     path: ["endDate"],
   });
 
-export const vehicleParamSchema = z.object({
-  id: uuidSchema,
-});
-
-export const vehicleAvailabilityParamSchema = z.object({
+export const vehicleIdParamSchema = z.object({
   vehicleId: uuidSchema,
 });
+
+export const vehicleAvailabilityParamSchema = vehicleIdParamSchema;
 
 export type CreateVehicleInput = z.infer<typeof createVehicleSchema>;
 export type VehicleFiltersQuery = z.infer<typeof vehicleFiltersQuerySchema>;

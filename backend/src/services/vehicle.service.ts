@@ -18,6 +18,15 @@ export async function listVehicles(
   };
 }
 
+export async function getVehicleById(vehicleId: string): Promise<PublicVehicle> {
+  const vehicle = await findPublicVehicleById(vehicleId);
+  if (!vehicle) {
+    throw notFound("Vehicle not found");
+  }
+
+  return toPublicVehicle(vehicle);
+}
+
 export async function getVehicleAvailability(
   vehicleId: string,
   startDate: string,
